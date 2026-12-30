@@ -1,0 +1,2 @@
+# Keep Bash scripts executable on macOS and Linux after a Windows checkout.
+/scripts/unix/*.sh text eol=lf

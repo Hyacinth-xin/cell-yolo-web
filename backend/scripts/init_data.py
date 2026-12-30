@@ -86,7 +86,7 @@ def check_and_fix_table_structure():
                 "bb_top": "FLOAT NOT NULL",
                 "bb_width": "FLOAT NOT NULL",
                 "bb_height": "FLOAT NOT NULL",
-                "conf": "FLOAT NOT NULL",
+                "conf": "FLOAT NULL",
                 "class_id": "INT DEFAULT 0",
                 "visibility": "FLOAT",
                 "area": "FLOAT DEFAULT 0.0",

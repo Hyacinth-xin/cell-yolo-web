@@ -4,6 +4,7 @@ MySQL 数据库初始化脚本
 用于创建数据库
 """
 
+import argparse
 import os
 import sys
 import pymysql
@@ -62,7 +63,7 @@ class DatabaseInitializer:
             print(f"✗ 创建数据库失败: {e}")
             return False
 
-    def initialize(self):
+    def initialize(self, create_only=False):
         """执行完整的初始化流程"""
         print("=" * 50)
         print("开始初始化 MySQL 数据库")
@@ -72,31 +73,28 @@ class DatabaseInitializer:
         if not self.connect():
             sys.exit(1)
 
-        # 步骤 2: 创建数据库
-        if not self.create_database():
+        try:
+            if not self.create_database():
+                sys.exit(1)
+        finally:
             self.disconnect()
-            sys.exit(1)
-
-
-        # 步骤 3: 初始化并验证数据
+        # 新装时先由 Django 迁移建表，之后再用 init_data.py 初始化。
+        if create_only:
+            return
         check_and_fix_table_structure()
         success = init_root_user()
         if success:
             success = init_import_model()
         sys.exit(0 if success else 1)
 
-        # 步骤 4: 关闭连接
-        self.disconnect()
-
-        print("=" * 50)
-        print("✓ 数据库初始化完成！")
-        print("=" * 50)
-
 
 def main():
     """主函数"""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--create-only', action='store_true', help='仅创建数据库，供迁移前使用')
+    args = parser.parse_args()
     initializer = DatabaseInitializer()
-    initializer.initialize()
+    initializer.initialize(create_only=args.create_only)
 
 
 if __name__ == "__main__":
