@@ -601,7 +601,7 @@ onUnmounted(() => {
 }
 
 .btn-export {
-    background-color: var(--accent-blue);
+    background-color: var(--wb-button);
     border-color: var(--accent-blue);
     color: #fff;
 }
@@ -700,4 +700,7 @@ onUnmounted(() => {
     max-height: 100%;
     object-fit: contain;
 }
+.header, .header-actions { flex-wrap: wrap; }
+.header h2 { font-weight: 600; overflow-wrap: anywhere; }
+.btn-export { border-radius: 8px; }
 </style>

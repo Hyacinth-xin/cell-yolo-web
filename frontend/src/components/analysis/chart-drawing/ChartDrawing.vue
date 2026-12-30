@@ -24,10 +24,10 @@ const props = defineProps<{
 
 // 细胞特征选项（所有图表共用）
 const cellFeatures = [
-  { value: 'area', label: '面积 (Area)' },
+  { value: 'area', label: '外接框面积 (px²)' },
   { value: 'speed', label: '速度 (Speed)' },
-  { value: 'perimeter', label: '周长 (Perimeter)' },
-  { value: 'circularity', label: '圆度 (Circularity)' },
+  { value: 'perimeter', label: '外接框周长 (px)' },
+  { value: 'circularity', label: '外接框圆度' },
   { value: 'aspect_ratio', label: '长宽比 (Aspect Ratio)' },
   { value: 'distance', label: '位移距离 (Distance)' },
   { value: 'migration_speed', label: '迁移速度 (Migration Speed)' },
@@ -37,9 +37,9 @@ const cellFeatures = [
 // 排序选项
 const sortOptions = [
   { value: 'tracking_duration', label: '持续追踪度（帧数）' },
-  { value: 'area', label: '面积' },
+  { value: 'area', label: '外接框面积' },
   { value: 'speed', label: '速度' },
-  { value: 'circularity', label: '圆度' },
+  { value: 'circularity', label: '外接框圆度' },
   { value: 'aspect_ratio', label: '长宽比' },
 ];
 
@@ -470,7 +470,7 @@ function goToFreePlot() {
               <label>着色依据</label>
               <select v-model="scatterConfig.colorBy">
                 <option value="cell_id">细胞ID（区分不同细胞）</option>
-                <option value="area">细胞面积</option>
+                <option value="area">外接框面积</option>
                 <option value="speed">细胞速度</option>
               </select>
             </div>
@@ -628,7 +628,7 @@ function goToFreePlot() {
 
 <style scoped>
 .content {
-  min-height: 100vh;
+  min-height: 100%;
   background-color: var(--bg-main);
   padding: 24px;
   display: flex;
@@ -649,7 +649,7 @@ function goToFreePlot() {
   padding: 8px 14px;
   border-radius: 8px;
   border: 1px solid var(--accent-blue);
-  background: var(--accent-blue);
+  background: var(--wb-button);
   color: #fff;
   font-size: 14px;
   cursor: pointer;
@@ -661,7 +661,8 @@ function goToFreePlot() {
 
 .header h2 {
   color: var(--text-primary);
-  font-size: 26px;
+  font-size: 20px;
+  font-weight: 600;
   margin: 0;
   white-space: nowrap;
 }
@@ -677,7 +678,7 @@ function goToFreePlot() {
 
 .container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0,1fr));
   grid-template-rows: 1fr 1fr;
   gap: 24px;
   padding: 24px;
@@ -708,7 +709,7 @@ function goToFreePlot() {
   width: 100%;
   height: 180px;
   background-color: var(--bg-input);
-  border: 2px solid var(--accent-blue);
+  border: 1px solid var(--wb-line);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -719,7 +720,7 @@ function goToFreePlot() {
 .image-box img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 10px;
 }
 
@@ -959,12 +960,12 @@ function goToFreePlot() {
 }
 
 .btn-primary {
-  background-color: var(--accent-blue);
+  background-color: var(--wb-button);
   color: white;
 }
 
 .btn-primary:hover {
-  background-color: var(--accent-blue-hover, #3a8bc7);
+  background-color: var(--accent-blue-hover, var(--wb-button-hover));
 }
 
 .btn-secondary {
@@ -981,7 +982,7 @@ function goToFreePlot() {
 @media (max-width: 640px) {
   .content {
     height: auto;
-    min-height: 100vh;
+    min-height: 100%;
     overflow: auto;
   }
 
@@ -1006,5 +1007,18 @@ function goToFreePlot() {
     flex-direction: column;
     gap: 8px;
   }
+}
+.content { padding: 0; }
+.header { display: flex; flex-wrap: wrap; margin-bottom: 16px; }
+.subtitle { white-space: normal; overflow-wrap: anywhere; min-width: 0; flex: 1 1 155px; }
+.container { background: none; border: none; padding: 0; gap: 16px; grid-template-rows: auto; }
+.card { border: 1px solid var(--wb-line); box-shadow: none; }
+.card:hover { border-color: var(--wb-teal); box-shadow: var(--shadow-md); }
+.image-box { background: #fff; }
+.modal-content { border-radius: var(--wb-radius); }
+@media (max-width: 900px) {
+  .container { grid-template-columns: minmax(0,1fr); }
+  .form-item { min-width: 0; }
+  .radio-group, .checkbox-group, .modal-footer { flex-wrap: wrap; }
 }
 </style>

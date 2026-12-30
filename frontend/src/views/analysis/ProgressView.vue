@@ -21,7 +21,6 @@ const currentTaskId = computed(() => props.taskId || (route.params.taskId as str
 
 const isLoading = ref(true)
 const frameImageFailed = ref(false)
-const frameOffset = ref(0)
 
 const record = computed(() => {
   return store.records.find((r) => r.task_id === currentTaskId.value) || null
@@ -41,29 +40,29 @@ const progressPieStyle = computed(() => {
 })
 
 const currentFrameNumber = computed(() => {
-  const raw = Number(record.value?.currentFrame)
+  if (record.value?.currentFrame == null) return null
+  const raw = Number(record.value.currentFrame)
   if (!Number.isFinite(raw) || raw < 0) return null
   return Math.floor(raw)
 })
 
-const displayFrameNumber = computed(() => {
-  if (currentFrameNumber.value === null) return null
-  return currentFrameNumber.value + frameOffset.value
-})
+const displayFrameNumber = currentFrameNumber
 
 const frameImageUrl = computed(() => {
   if (!record.value || currentFrameNumber.value === null) return ''
-  const frameNumber = currentFrameNumber.value + frameOffset.value
+  const frameNumber = currentFrameNumber.value - 1
   if (frameNumber < 0) return ''
   const task = encodeURIComponent(record.value.task_id)
   return `/api/frame/${task}/${frameNumber}/?v=${frameNumber}`
 })
 
 function getStageLabel(stage: string): string {
+  if (record.value?.status === 'pending') return '等待中'
   const stageMap: Record<string, string> = {
     'extracting': '分解视频',
     'processing': '模型推理',
     'packaging': '生成结果',
+    'data_processing': '保存结果',
     'status': '状态更新',
     'complete': '完成'
   }
@@ -72,7 +71,7 @@ function getStageLabel(stage: string): string {
 
 function getStageIndex(stage: string): number {
   const stageOrder = ['extracting', 'processing', 'packaging', 'complete']
-  return stageOrder.indexOf(stage)
+  return stageOrder.indexOf(stage === 'data_processing' ? 'packaging' : stage)
 }
 
 // 加载历史任务并检查任务是否存在
@@ -96,9 +95,8 @@ onMounted(async () => {
       return
     }
 
-    // 如果找到任务，返回主页显示默认界面
-    // 用户可以点击侧边栏的任务重新进入进度页面
-    router.push('/')
+    store.selectRecord(record.value.task_id)
+    router.replace('/')
   } else {
     // 内嵌模式，不需要加载历史任务
     isLoading.value = false
@@ -118,7 +116,6 @@ watch(
   () => record.value?.task_id,
   () => {
     frameImageFailed.value = false
-    frameOffset.value = 0
   }
 )
 
@@ -130,11 +127,6 @@ watch(
 )
 
 function onFrameImageError() {
-  // 部分任务进度是 1-based，这里自动回退一帧做兼容尝试。
-  if (frameOffset.value === 0 && (currentFrameNumber.value ?? 0) > 0) {
-    frameOffset.value = -1
-    return
-  }
   frameImageFailed.value = true
 }
 
@@ -197,7 +189,7 @@ function goBack() {
               <div class="pie-stage">{{ getStageLabel(record.stage || '') }}</div>
             </div>
           </div>
-          <p class="pie-note" v-if="record.currentFrame !== null && record.totalFrames !== null">
+          <p class="pie-note" v-if="record.currentFrame != null && record.totalFrames != null">
             帧进度 {{ record.currentFrame }} / {{ record.totalFrames }}
           </p>
         </section>
@@ -233,7 +225,7 @@ function goBack() {
           <span class="status-label">详细信息：</span>
           <span class="status-value">{{ record.message }}</span>
         </div>
-        <div class="status-item" v-if="record.currentFrame !== null && record.totalFrames !== null">
+        <div class="status-item" v-if="record.currentFrame != null && record.totalFrames != null">
           <span class="status-label">帧进度：</span>
           <span class="status-value">{{ record.currentFrame }} / {{ record.totalFrames }}</span>
         </div>
@@ -357,11 +349,6 @@ function goBack() {
   flex: 1;
 }
 
-:global(:root:not(.dark)) .progress-view {
-  background: var(--bg-main-light);
-  color: var(--text-primary-light);
-}
-
 .progress-container {
   max-width: 1120px;
   width: 100%;
@@ -394,10 +381,6 @@ function goBack() {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .error-container h2 {
-  color: var(--text-primary-light);
-}
-
 .error-message {
   font-size: 1rem;
   color: var(--text-muted);
@@ -405,19 +388,11 @@ function goBack() {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .error-message {
-  color: var(--text-muted-light);
-}
-
 .error-hint {
   font-size: 0.875rem;
   color: var(--text-disabled);
   margin: 0 0 2rem 0;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .error-hint {
-  color: var(--text-disabled-light);
 }
 
 .progress-header {
@@ -432,19 +407,11 @@ function goBack() {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .progress-header h2 {
-  color: var(--text-primary-light);
-}
-
 .video-name {
   color: var(--text-muted);
   font-size: 1rem;
   margin: 0;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .video-name {
-  color: var(--text-muted-light);
 }
 
 .dashboard-grid {
@@ -462,20 +429,11 @@ function goBack() {
   text-align: left;
 }
 
-:global(:root:not(.dark)) .dashboard-card {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .card-title {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 0.9rem;
-}
-
-:global(:root:not(.dark)) .card-title {
-  color: var(--text-muted-light);
 }
 
 .progress-pie {
@@ -502,11 +460,6 @@ function goBack() {
   gap: 4px;
 }
 
-:global(:root:not(.dark)) .pie-inner {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .pie-value {
   font-size: 1.6rem;
   font-weight: 700;
@@ -525,11 +478,6 @@ function goBack() {
   text-align: center;
   color: var(--text-muted);
   font-size: 0.86rem;
-}
-
-:global(:root:not(.dark)) .pie-note,
-:global(:root:not(.dark)) .frame-note {
-  color: var(--text-muted-light);
 }
 
 .frame-preview {
@@ -577,11 +525,6 @@ function goBack() {
   transition: background 0.3s, border-color 0.3s;
 }
 
-:global(:root:not(.dark)) .status-info {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .status-item {
   display: flex;
   justify-content: space-between;
@@ -594,18 +537,10 @@ function goBack() {
   transition: border-color 0.3s;
 }
 
-:global(:root:not(.dark)) .status-item:not(:last-child) {
-  border-bottom-color: var(--border-color-light);
-}
-
 .status-label {
   color: var(--text-muted);
   font-size: 0.9rem;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .status-label {
-  color: var(--text-muted-light);
 }
 
 .status-value {
@@ -613,10 +548,6 @@ function goBack() {
   font-size: 0.9rem;
   font-weight: 500;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .status-value {
-  color: var(--text-primary-light);
 }
 
 .steps-section {
@@ -627,11 +558,6 @@ function goBack() {
   margin-bottom: 2rem;
   text-align: left;
   transition: background 0.3s, border-color 0.3s;
-}
-
-:global(:root:not(.dark)) .steps-section {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
 }
 
 .step-item {
@@ -645,10 +571,6 @@ function goBack() {
 .step-item:not(:last-child) {
   border-bottom: 1px solid var(--bg-input);
   transition: border-color 0.3s;
-}
-
-:global(:root:not(.dark)) .step-item:not(:last-child) {
-  border-bottom-color: var(--border-color-light);
 }
 
 .step-item.active {
@@ -674,10 +596,6 @@ function goBack() {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .step-icon {
-  color: var(--border-color-light);
-}
-
 .step-icon svg {
   width: 24px;
   height: 24px;
@@ -695,19 +613,11 @@ function goBack() {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .step-title {
-  color: var(--text-primary-light);
-}
-
 .step-desc {
   font-size: 0.875rem;
   color: var(--text-muted);
   margin: 0;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .step-desc {
-  color: var(--text-muted-light);
 }
 
 .hint-section {
@@ -721,20 +631,12 @@ function goBack() {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .hint-text {
-  color: var(--text-disabled-light);
-}
-
 .hint-subtext {
   color: var(--success);
   font-size: 0.875rem;
   font-weight: 500;
   margin: 0;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .hint-subtext {
-  color: var(--success-light);
 }
 
 .hint-actions {
@@ -756,20 +658,12 @@ function goBack() {
 }
 
 .btn-primary {
-  background: var(--success);
+  background: var(--wb-button);
   color: white;
 }
 
 .btn-primary:hover {
-  background: var(--success-hover);
-}
-
-:global(:root:not(.dark)) .btn-primary {
-  background: var(--success-light);
-}
-
-:global(:root:not(.dark)) .btn-primary:hover {
-  background: var(--success-hover);
+  background: var(--wb-button-hover);
 }
 
 .btn-secondary {
@@ -781,17 +675,6 @@ function goBack() {
 .btn-secondary:hover {
   background: var(--border-color);
   border-color: var(--border-hover);
-}
-
-:global(:root:not(.dark)) .btn-secondary {
-  background: var(--bg-hover);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
-:global(:root:not(.dark)) .btn-secondary:hover {
-  background: var(--bg-input-light);
-  border-color: var(--border-hover-light);
 }
 
 @media (max-width: 980px) {
@@ -816,5 +699,14 @@ function goBack() {
   .frame-preview {
     max-height: 220px;
   }
+}
+.progress-header h2 { font-size: var(--wb-title); font-weight: 650; }
+.dashboard-card, .steps-section { border-radius: var(--wb-radius); }
+.dashboard-card { min-width: 0; }
+.video-name, .status-value { overflow-wrap: anywhere; }
+@media (max-width: 940px) {
+  .dashboard-grid { grid-template-columns: minmax(0,1fr); }
+  .progress-container { padding: 12px; min-width: 0; }
+  .hint-actions { flex-wrap: wrap; }
 }
 </style>

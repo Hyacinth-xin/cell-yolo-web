@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
@@ -13,6 +14,19 @@ export interface User {
 export const useUserStore = defineStore('user', () => {
   // 当前登录用户
   const currentUser = ref<User | null>(null)
+
+  const noLab = { admin: false, enabled: false, access: false, curator: false }
+  const lab = ref({ ...noLab })
+
+  async function refreshSession() {
+    const { data } = await axios.get('/api/session/', { timeout: 8000 })
+    if (!data.user) {
+      logout()
+      return
+    }
+    login(data.user.username, data.user)
+    lab.value = data.lab
+  }
 
   // 登录
   function login(username: string, userData?: Partial<User>) {
@@ -31,6 +45,7 @@ export const useUserStore = defineStore('user', () => {
   // 登出
   function logout() {
     currentUser.value = null
+    lab.value = { ...noLab }
     localStorage.removeItem('currentUser')
   }
 
@@ -53,5 +68,7 @@ export const useUserStore = defineStore('user', () => {
     currentUser,
     login,
     logout,
+    lab,
+    refreshSession,
   }
 })

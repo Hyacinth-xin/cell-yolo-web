@@ -176,7 +176,7 @@ function handleViewCell(cellId: string) {
               <span class="sort-icon-wrapper" v-html="getSortIcon('frame_count')"></span>
             </th>
             <th class="sortable disabled">
-              <span>平均尺寸</span>
+              <span>平均外接框尺寸</span>
               <span class="sort-icon-wrapper" v-html="getSortIcon('cell_id')"></span>
             </th>
             <th class="sortable" @click="handleSort('avg_conf')">
@@ -201,14 +201,9 @@ function handleViewCell(cellId: string) {
             </td>
             <td>{{ cell.frame_count }} 帧</td>
             <td>{{ cell.avg_width.toFixed(3) }}×{{ cell.avg_height.toFixed(3) }} px</td>
-            <td>{{ cell.avg_conf.toFixed(2) }}</td>
+            <td>{{ cell.avg_conf?.toFixed(2) ?? '不可用' }}</td>
             <td>
-              {{
-                cell.avg_velocity > 0
-                  ? cell.avg_velocity.toFixed(2)
-                  : '0.00'
-              }}
-              px/frame
+              {{ cell.frame_count > 1 ? cell.avg_velocity.toFixed(2) + ' px/frame' : '不可用' }}
             </td>
             <td>
               <button class="btn-view" @click="handleViewCell(cell.cell_id)">查看详情</button>
@@ -233,10 +228,6 @@ function handleViewCell(cellId: string) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .cell-list-section h3 {
-  color: var(--text-primary-light);
-}
-
 .loading-placeholder {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -250,11 +241,6 @@ function handleViewCell(cellId: string) {
   justify-content: center;
   gap: 1rem;
   transition: background 0.3s, border-color 0.3s;
-}
-
-:global(:root:not(.dark)) .loading-placeholder {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
 }
 
 .loading-icon {
@@ -287,11 +273,6 @@ function handleViewCell(cellId: string) {
   transition: background 0.3s, border-color 0.3s;
 }
 
-:global(:root:not(.dark)) .table-placeholder {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .cell-table {
   width: 100%;
   border-collapse: collapse;
@@ -308,12 +289,6 @@ function handleViewCell(cellId: string) {
   transition: background 0.3s, border-color 0.3s, color 0.3s;
 }
 
-:global(:root:not(.dark)) .cell-table th {
-  background: var(--bg-hover);
-  border-bottom-color: var(--border-color-light);
-  color: var(--text-muted-light);
-}
-
 .cell-table th.sortable {
   cursor: pointer;
   user-select: none;
@@ -325,11 +300,6 @@ function handleViewCell(cellId: string) {
   color: var(--text-secondary);
 }
 
-:global(:root:not(.dark)) .cell-table th.sortable:hover {
-  background: var(--bg-input-light);
-  color: var(--text-primary-light);
-}
-
 .cell-table th.sortable.disabled {
   cursor: default;
 }
@@ -337,11 +307,6 @@ function handleViewCell(cellId: string) {
 .cell-table th.sortable.disabled:hover {
   background: var(--bg-input);
   color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .cell-table th.sortable.disabled:hover {
-  background: var(--bg-hover);
-  color: var(--text-muted-light);
 }
 
 .cell-table th span {
@@ -368,17 +333,9 @@ function handleViewCell(cellId: string) {
   transition: color 0.2s;
 }
 
-:global(:root:not(.dark)) .cell-table th .sort-icon-neutral {
-  color: var(--text-disabled-light);
-}
-
 .cell-table th .sort-icon-active {
   color: var(--accent-blue);
   transition: color 0.2s;
-}
-
-:global(:root:not(.dark)) .cell-table th .sort-icon-active {
-  color: var(--accent-blue);
 }
 
 .cell-table td {
@@ -389,18 +346,9 @@ function handleViewCell(cellId: string) {
   transition: border-color 0.3s, color 0.3s;
 }
 
-:global(:root:not(.dark)) .cell-table td {
-  border-bottom-color: var(--border-color-light);
-  color: var(--text-primary-light);
-}
-
 .cell-table tbody tr:hover {
   background: var(--bg-main);
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .cell-table tbody tr:hover {
-  background: var(--bg-main-light);
 }
 
 .btn-view {
@@ -414,19 +362,13 @@ function handleViewCell(cellId: string) {
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .btn-view {
-  background: var(--bg-card-light);
-  color: var(--accent-blue);
-  border-color: var(--border-color-light);
-}
-
 .btn-view:hover {
   background: var(--alpha-badge);
   border-color: var(--accent-blue);
 }
 
-:global(:root:not(.dark)) .btn-view:hover {
-  background: var(--upload-hover-bg);
-  border-color: var(--accent-blue);
-}
+.table-placeholder { overflow: auto; border-radius: 12px; }
+.cell-table th, .cell-table td { white-space: nowrap; border-bottom: 1px solid var(--wb-line); }
+.cell-table th { background: var(--wb-bg); }
+.cell-table tbody tr:hover { background: var(--wb-wash); }
 </style>

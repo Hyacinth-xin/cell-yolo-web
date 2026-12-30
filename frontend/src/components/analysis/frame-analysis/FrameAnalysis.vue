@@ -35,7 +35,7 @@ interface FrameCellInfo {
   area: number
   velocity: { vx: number; vy: number; speed: number }
   bounding_box: { x: number; y: number; width: number; height: number }
-  conf: number
+  conf: number | null
   class_id: number
   visibility: number
   perimeter?: number
@@ -397,8 +397,8 @@ function handleViewCell(cellId: string) {
               <tr>
                 <th>细胞ID</th>
                 <th>位置 (X, Y)</th>
-                <th>面积</th>
-                <th>速度</th>
+                <th>外接框面积 (px²)</th>
+                <th>速度 (px/帧)</th>
                 <th>方向 (VX, VY)</th>
                 <th>操作</th>
               </tr>
@@ -433,10 +433,10 @@ function handleViewCell(cellId: string) {
 .detail-content {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, .95fr) auto minmax(0, 1.05fr);
   gap: 1rem;
-  padding: 2rem;
-  overflow: hidden;
+  padding: 0;
+  overflow: auto;
 }
 
 .detail-video-section {
@@ -453,10 +453,6 @@ function handleViewCell(cellId: string) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .detail-video-section h3 {
-  color: var(--text-primary-light);
-}
-
 .detail-video-wrapper {
   flex: 1;
   display: flex;
@@ -466,19 +462,15 @@ function handleViewCell(cellId: string) {
 }
 
 .detail-video-container {
-  background: var(--bg-main);
-  border-radius: 8px;
+  background: var(--bg-video);
+  border-radius: 12px;
   overflow: hidden;
   transition: border-color 0.3s;
-  align-self: flex-start;
+  width: 100%;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-:global(:root:not(.dark)) .detail-video-container {
-  background: var(--bg-main-light);
-  border-color: var(--border-color-light);
 }
 
 .detail-video-player {
@@ -503,11 +495,6 @@ function handleViewCell(cellId: string) {
   transition: background 0.3s, border-color 0.3s;
 }
 
-:global(:root:not(.dark)) .detail-video-controls {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .detail-btn-control {
   flex: 1;
   padding: 0.5rem 0.75rem;
@@ -525,20 +512,9 @@ function handleViewCell(cellId: string) {
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .detail-btn-control {
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .detail-btn-control:hover {
   background: var(--bg-hover);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .detail-btn-control:hover {
-  background: var(--bg-main-light);
-  border-color: var(--text-disabled-light);
 }
 
 .detail-btn-control svg {
@@ -559,10 +535,6 @@ function handleViewCell(cellId: string) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .frame-counter {
-  color: var(--text-primary-light);
-}
-
 .frame-input {
   width: 50px;
   padding: 0.25rem 0.375rem;
@@ -577,18 +549,7 @@ function handleViewCell(cellId: string) {
   outline: none;
 }
 
-:global(:root:not(.dark)) .frame-input {
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .frame-input:focus {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px var(--alpha-focus-ring);
-}
-
-:global(:root:not(.dark)) .frame-input:focus {
   border-color: var(--accent-blue);
   box-shadow: 0 0 0 2px var(--alpha-focus-ring);
 }
@@ -597,17 +558,9 @@ function handleViewCell(cellId: string) {
   border-color: var(--border-hover);
 }
 
-:global(:root:not(.dark)) .frame-input:hover:not(:focus) {
-  border-color: var(--border-hover-light);
-}
-
 .frame-separator {
   color: var(--text-disabled);
   font-weight: 400;
-}
-
-:global(:root:not(.dark)) .frame-separator {
-  color: var(--text-muted-light);
 }
 
 .frame-total {
@@ -615,17 +568,9 @@ function handleViewCell(cellId: string) {
   font-weight: 400;
 }
 
-:global(:root:not(.dark)) .frame-total {
-  color: var(--text-muted-light);
-}
-
 .frame-label {
   color: var(--text-disabled);
   font-weight: 400;
-}
-
-:global(:root:not(.dark)) .frame-label {
-  color: var(--text-muted-light);
 }
 
 .detail-video-placeholder {
@@ -639,10 +584,6 @@ function handleViewCell(cellId: string) {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .detail-video-placeholder {
-  background: var(--alpha-toast-light);
-}
-
 .detail-video-placeholder .placeholder-icon {
   width: 64px;
   height: 64px;
@@ -651,19 +592,11 @@ function handleViewCell(cellId: string) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .detail-video-placeholder .placeholder-icon {
-  color: var(--text-disabled-light);
-}
-
 .detail-video-placeholder .placeholder-text {
   font-size: 1rem;
   color: var(--text-secondary);
   margin: 0;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .detail-video-placeholder .placeholder-text {
-  color: var(--text-primary-light);
 }
 
 .detail-info-section {
@@ -680,20 +613,12 @@ function handleViewCell(cellId: string) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .detail-info-section h3 {
-  color: var(--text-primary-light);
-}
-
 .detail-divider {
   width: 1px;
   background: var(--border-color);
   height: 100%;
   align-self: stretch;
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .detail-divider {
-  background: var(--border-color-light);
 }
 
 .detail-placeholder {
@@ -710,10 +635,6 @@ function handleViewCell(cellId: string) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .detail-placeholder .placeholder-icon {
-  color: var(--border-color-light);
-}
-
 .detail-placeholder > p {
   font-size: 1rem;
   color: var(--text-muted);
@@ -721,18 +642,10 @@ function handleViewCell(cellId: string) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .detail-placeholder > p {
-  color: var(--text-muted-light);
-}
-
 .detail-placeholder .placeholder-hint {
   font-size: 0.875rem;
   color: var(--text-disabled) !important;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .detail-placeholder .placeholder-hint {
-  color: var(--text-disabled-light) !important;
 }
 
 /* 信息头部 */
@@ -747,10 +660,6 @@ function handleViewCell(cellId: string) {
   font-size: 0.875rem;
   color: var(--text-muted);
   font-weight: 500;
-}
-
-:global(:root:not(.dark)) .cell-count {
-  color: var(--text-muted-light);
 }
 
 /* 加载状态 */
@@ -845,12 +754,6 @@ function handleViewCell(cellId: string) {
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .cells-table th {
-  background: var(--bg-hover);
-  border-bottom-color: var(--border-color-light);
-  color: var(--text-muted-light);
-}
-
 .cells-table td {
   padding: 0.625rem 1rem;
   border-bottom: 1px solid var(--bg-input);
@@ -858,17 +761,8 @@ function handleViewCell(cellId: string) {
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .cells-table td {
-  border-bottom-color: var(--border-color-light);
-  color: var(--text-primary-light);
-}
-
 .cells-table tbody tr:hover {
   background: var(--bg-main);
-}
-
-:global(:root:not(.dark)) .cells-table tbody tr:hover {
-  background: var(--bg-main-light);
 }
 
 .cells-table .cell-id {
@@ -886,24 +780,12 @@ function handleViewCell(cellId: string) {
   color: var(--accent-green);
 }
 
-:global(:root:not(.dark)) .cells-table .conf-high {
-  color: var(--accent-green-light);
-}
-
 .cells-table .conf-medium {
   color: var(--accent-orange);
 }
 
-:global(:root:not(.dark)) .cells-table .conf-medium {
-  color: var(--accent-orange-light);
-}
-
 .cells-table .conf-low {
   color: var(--accent-red);
-}
-
-:global(:root:not(.dark)) .cells-table .conf-low {
-  color: var(--accent-red-light);
 }
 
 /* 滚动条样式 */
@@ -940,19 +822,24 @@ function handleViewCell(cellId: string) {
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .btn-view {
-  background: var(--bg-card-light);
-  color: var(--accent-blue);
-  border-color: var(--border-color-light);
-}
-
 .btn-view:hover {
   background: var(--alpha-badge);
   border-color: var(--accent-blue);
 }
 
-:global(:root:not(.dark)) .btn-view:hover {
-  background: var(--upload-hover-bg);
-  border-color: var(--accent-blue);
+.frame-analysis { container-type: inline-size; }
+.detail-video-section, .detail-info-section { min-width: 0; }
+.detail-video-controls { flex-wrap: wrap; flex: none; border-radius: 10px; }
+.cells-table th { background: var(--wb-bg); }
+.cells-table td { border-color: var(--wb-line); }
+.info-header { flex-wrap: wrap; }
+@container (max-width: 940px) {
+  .detail-content { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(280px,1fr); }
+  .detail-video-player { max-height: 44dvh; }
+  .detail-divider { display: none; }
+  .detail-video-controls { padding: 8px; }
+  .detail-btn-control { padding: 7px; }
 }
+.cells-table :is(th, td) { padding: 10px 9px; font-size: 13px; }
+.cells-table .btn-view { white-space: nowrap; }
 </style>

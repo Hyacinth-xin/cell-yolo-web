@@ -8,11 +8,12 @@ import { useToast } from '@/composables/useToast'
 import CellDetailPanel from '../cell-details/CellDetailPanel.vue'
 import ResultHeader from './ResultHeader.vue'
 import VideoComparison from '../video-comparison/VideoComparison.vue'
+import TrackingWorkbench from '../workbench/TrackingWorkbench.vue'
 import CellDetails from '../cell-details/CellDetails.vue'
 import ChartDrawing from '../chart-drawing/ChartDrawing.vue'
 import FrameAnalysis from '../frame-analysis/FrameAnalysis.vue'
 import { onMounted } from 'vue'
-type TabType = 'video' | 'cell' | 'chart' | 'frame'
+type TabType = 'workbench' | 'video' | 'cell' | 'chart' | 'frame'
 
 const props = defineProps<{
   record: AnalysisRecord
@@ -23,8 +24,7 @@ const api = useAnalysisApi()
 const { showToast } = useToast()
 const previousTaskId = ref<string | null>(null)
 
-// 当前激活的选项卡，默认为视频对比
-const activeTab = ref<TabType>('video')
+const activeTab = ref<TabType>('workbench')
 
 onMounted(() => {
   // 初始化 previousTaskId
@@ -32,24 +32,26 @@ onMounted(() => {
 
   // 恢复选项卡状态
   const savedTab = sessionStorage.getItem('activeTab')
-  if (savedTab) {
-    activeTab.value = savedTab as TabType
-  } else if (sessionStorage.getItem('returnToChart') === 'true') {
+  if (sessionStorage.getItem('returnToChart') === 'true') {
     activeTab.value = 'chart'
     sessionStorage.removeItem('returnToChart')
+  } else if (sessionStorage.getItem('activeTabTask') === props.record.task_id &&
+     savedTab && ['workbench','video','cell','frame','chart'].includes(savedTab)) {
+    activeTab.value = savedTab as TabType
   }
 })
 
 // 切换标签时保存状态
 watch(activeTab, (newTab) => {
   sessionStorage.setItem('activeTab', newTab)
+  sessionStorage.setItem('activeTabTask', props.record.task_id)
   sessionStorage.removeItem('returnToChart')
 })
 
 // 监听 record 变化，切换任务时重置为默认选项卡
 watch(() => props.record?.task_id, (newTaskId, oldTaskId) => {
   if (newTaskId !== oldTaskId) {
-    activeTab.value = 'video'
+    activeTab.value = 'workbench'
     previousTaskId.value = newTaskId || null
   }
 })
@@ -150,10 +152,11 @@ function handleTabChange(tab: TabType) {
       @tabChange="handleTabChange"
     />
 
-    <div class="result-content">
+    <div class="result-content" :class="{ interactive: activeTab === 'workbench' }">
+      <TrackingWorkbench v-if="activeTab==='workbench'" :record="record" @classic="handleTabChange('video')" />
       <!-- 视频对比 -->
       <VideoComparison
-        v-if="activeTab === 'video'"
+        v-else-if="activeTab === 'video'"
         :record="record"
         @video-error="handleVideoError"
       />
@@ -175,6 +178,7 @@ function handleTabChange(tab: TabType) {
 
 <style scoped>
 .result-panel {
+  min-width:0;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -183,14 +187,16 @@ function handleTabChange(tab: TabType) {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .result-panel {
-  background: var(--bg-main-light);
+.result-content.interactive {
+  container-type:inline-size;
+  background:var(--wb-bg);
+  padding:16px clamp(12px,2vw,34px);
 }
 
 .result-content {
   flex: 1;
   overflow-y: auto;
-  padding: 2rem 2rem 0.5rem 2rem;
+  padding: 18px clamp(12px,2vw,34px) 24px;
 }
 
 /* 滚动条样式 */
@@ -203,18 +209,10 @@ function handleTabChange(tab: TabType) {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .result-content::-webkit-scrollbar-track {
-  background: var(--bg-main-light);
-}
-
 .result-content::-webkit-scrollbar-thumb {
   background: var(--border-color);
   border-radius: 5px;
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .result-content::-webkit-scrollbar-thumb {
-  background: var(--border-color-light);
 }
 
 .result-content::-webkit-scrollbar-thumb:hover {
@@ -222,7 +220,4 @@ function handleTabChange(tab: TabType) {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .result-content::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover-light);
-}
 </style>

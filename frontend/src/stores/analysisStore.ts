@@ -1,8 +1,10 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import axios from 'axios'
+import { useUserStore } from './userStore'
+import { taskRecord, isRunning, transformCellData, type TaskResponse, type RawCellFrame } from '@/lib/analysisData'
 
-export type AnalysisStatus = 'uploading' | 'processing' | 'completed' | 'failed'
+export type AnalysisStatus = 'uploading' | 'pending' | 'processing' | 'completed' | 'failed' | 'unavailable'
 
 // ==========================================
 // 类型定义（保持原有）
@@ -40,7 +42,7 @@ export interface CellData {
   frame_count: number
   avg_width: number
   avg_height: number
-  avg_conf: number
+  avg_conf: number | null
   avg_velocity: number
   frames: CellFrameData[]
   rawMetrics?: any[]
@@ -49,8 +51,12 @@ export interface CellData {
 }
 
 export interface ProcessResult {
+  tracking_data?: unknown
+  metrics_definition?: { min_track_frames?: number }
   output_video_path: string
   cell_count: number
+  raw_cell_count?: number
+  metrics_version?: number
   total_frames: number
   video_duration: number
   model_name: string
@@ -182,116 +188,40 @@ export const useAnalysisStore = defineStore('analysis', () => {
   }
 
   // ==========================================
-  // 历史任务加载（保持原有）
+  // 仅采用最新一次请求，防止排序、启动任务和轮询的旧响应覆盖当前记录。
   // ==========================================
+  let historyVersion = 0
+  const historyError = ref('')
+
   async function loadHistoryTasks() {
-    try {
-      const { useUserStore } = await import('./userStore')
-      const userStore = useUserStore()
-
-      if (!userStore.currentUser?.username) {
-        console.error('未登录用户，无法加载任务列表')
-        records.value = []
-        return
-      }
-
-      const response = await axios.get('/api/tasks/', {
-        params: {
-          username: userStore.currentUser.username,
-          sort_by: JSON.stringify(sortConditions.value)
-        }
-      })
-      const historyTasks = response.data.tasks || []
-
-      const convertedRecords: AnalysisRecord[] = historyTasks.map((task: any) => {
-        const modelNameFromDB = task.model_display_name || ''
-        const taskNameFromDB = task.task_name || null
-
-        if (task.status === 'processing') {
-          return {
-            task_id: task.task_id,
-            task_name: taskNameFromDB,
-            video_name: task.video_name || 'Unknown',
-            video_path: task.original_video_path || '',
-            status: 'processing' as AnalysisStatus,
-            progress: task.progress || 0,
-            start_time: new Date(task.created_at),
-            model_name: modelNameFromDB,
-          }
-        } else {
-          const result: ProcessResult = {
-            output_video_path: task.result?.annotated_video_path || '',
-            cell_count: task.result?.cell_count || 0,
-            total_frames: task.result?.total_frames || 0,
-            video_duration: task.result?.video_duration || 0,
-            model_name: task.result?.model_name || 'best_split.pt',
-            cells: task.result?.cells || [],
-          }
-
-          return {
-            task_id: task.task_id,
-            task_name: taskNameFromDB,
-            video_name: task.video_name || 'Unknown',
-            video_path: task.result?.original_video_path || '',
-            status: 'completed' as AnalysisStatus,
-            progress: 100,
-            start_time: new Date(task.created_at),
-            end_time: new Date(),
-            result,
-            model_name: modelNameFromDB,
-          }
-        }
-      })
-
-      records.value = convertedRecords
-    } catch (error) {
-      console.error('加载历史任务失败:', error)
+    const userStore = useUserStore()
+    const username = userStore.currentUser?.username
+    const version = ++historyVersion
+    if (!username) {
       records.value = []
+      return
+    }
+    try {
+      const { data } = await axios.get('/api/tasks/', {
+        params: { username, sort_by: JSON.stringify(sortConditions.value) },
+      })
+      if (version !== historyVersion || username !== userStore.currentUser?.username) return
+      records.value = data.tasks.map((task: TaskResponse) => taskRecord(task))
+      historyError.value = ''
+    } catch (error) {
+      if (version !== historyVersion || username !== userStore.currentUser?.username) return
+      historyError.value = '历史记录加载失败，请检查连接后刷新。'
+      console.error('加载历史任务失败:', error)
     }
   }
 
-  // ==========================================
-  // 记录管理（保持原有）
-  // ==========================================
-  function addRecord(videoName: string, _videoFile: File) {
-    const taskId = `task_${Date.now()}`
-    const newRecord: AnalysisRecord = {
-      task_id: taskId,
-      video_name: videoName,
-      video_path: `/uploads/${videoName}`,
-      status: 'processing',
-      progress: 0,
-      start_time: new Date(),
-    }
-    records.value.unshift(newRecord)
-    selectedId.value = newRecord.task_id
-
-    const progressInterval = setInterval(() => {
-      const record = records.value.find((r) => r.task_id === taskId)
-      if (record && record.progress < 100) {
-        record.progress += 10
-      }
-    }, 300)
-
-    setTimeout(() => {
-      clearInterval(progressInterval)
-      const record = records.value.find((r) => r.task_id === taskId)
-      if (record) {
-        record.status = 'completed'
-        record.progress = 100
-        record.end_time = new Date()
-        const cellCount = Math.floor(Math.random() * 50) + 10
-        const totalFrames = Math.floor(Math.random() * 300) + 100
-        record.result = {
-          output_video_path: `/outputs/${videoName.replace(/\.[^/.]+$/, '')}_annotated.mp4`,
-          cell_count: cellCount,
-          total_frames: totalFrames,
-          video_duration: totalFrames / 30,
-          model_name: 'best_split.pt',
-          cells: [],
-        }
-      }
-    }, 3000)
+  function resetHistory() {
+    historyVersion++
+    clearSelection()
+    clearAllCaches()
+    records.value = []
+    compareRecords.value = []
+    historyError.value = ''
   }
 
   function addUploadedRecord(record: AnalysisRecord) {
@@ -302,28 +232,29 @@ export const useAnalysisStore = defineStore('analysis', () => {
   function updateTaskStatus(taskId: string, updates: { status?: AnalysisStatus; progress?: number }) {
     const record = records.value.find((r) => r.task_id === taskId)
     if (record) {
+      // 收到完成通知后仍需先确认结果可读，避免提前停止轮询。
+      if (updates.status === 'completed') return
       if (updates.status !== undefined) record.status = updates.status
       if (updates.progress !== undefined) record.progress = updates.progress
-      if (updates.status === 'completed') record.end_time = new Date()
     }
   }
 
   function updateTaskResult(taskId: string, result: ProcessResult) {
     const record = records.value.find((r) => r.task_id === taskId)
     if (record) {
-      record.result = result
-      record.status = 'completed'
-      record.progress = 100
-      record.end_time = new Date()
+      Object.assign(record, taskRecord({ task_id: taskId, status: 'completed', result }, record))
     }
   }
 
   async function deleteRecord(taskId: string) {
     try {
       await axios.delete(`/api/delete/${taskId}/`)
+      historyVersion++
       const index = records.value.findIndex((r) => r.task_id === taskId)
       if (index !== -1) records.value.splice(index, 1)
-      if (selectedId.value === taskId) selectedId.value = null
+      if (selectedId.value === taskId) clearSelection()
+      if (compareRecords.value.some((record) => record.task_id === taskId)) compareRecords.value = []
+      clearAllCaches()
       return true
     } catch (error: any) {
       console.error('删除记录失败:', error)
@@ -332,74 +263,43 @@ export const useAnalysisStore = defineStore('analysis', () => {
   }
 
   function addProcessingRecord(record: AnalysisRecord) {
+    historyVersion++
     records.value.unshift(record)
   }
 
-  function updateTaskProgress(
-    taskId: string,
-    updates: { progress?: number; stage?: string; message?: string; currentFrame?: number; totalFrames?: number }
-  ) {
-    const record = records.value.find((r) => r.task_id === taskId)
-    if (record) {
-      if (updates.progress !== undefined) record.progress = updates.progress
-      if (updates.stage !== undefined) record.stage = updates.stage
-      if (updates.message !== undefined) record.message = updates.message
-      if (updates.currentFrame !== undefined) record.currentFrame = updates.currentFrame
-      if (updates.totalFrames !== undefined) record.totalFrames = updates.totalFrames
+  const polling = new Set<string>()
+  let pollIntervalId: number | null = null
+
+  async function pollTask(task: AnalysisRecord) {
+    if (!isRunning(task.status) || polling.has(task.task_id)) return
+    const id = task.task_id
+    polling.add(id)
+    try {
+      const { data } = await axios.get<TaskResponse>(`/api/status/${id}/`, { timeout: 30000 })
+      if (data.status === 'completed' && !data.result && !data.error) {
+        data.result = (await axios.get(`/api/result/${id}/`, { timeout: 30000 })).data
+      }
+      // 只修改发起查询时的对象，避免已切换或已删除的任务被旧响应重建。
+      if (isRunning(task.status)) Object.assign(task, taskRecord(data, task))
+    } catch (error) {
+      if (!isRunning(task.status)) return
+      if (axios.isAxiosError(error) && error.response && [404, 409].includes(error.response.status)) {
+        task.status = 'unavailable'
+        task.message = error.response.data?.error || '任务或结果文件不存在。'
+      } else {
+        task.message = '暂时无法刷新任务，正在重试。'
+      }
+    } finally {
+      polling.delete(id)
     }
   }
 
-  // ==========================================
-  // 轮询控制（保持原有）
-  // ==========================================
-  let pollIntervalId: number | null = null
-
   function startGlobalPolling() {
     if (pollIntervalId !== null) return
-
-    pollIntervalId = window.setInterval(async () => {
-      const processingTasks = records.value.filter((r) => r.status === 'processing')
-      if (processingTasks.length === 0) return
-
-      const pollPromises = processingTasks.map(async (task) => {
-        try {
-          const response = await axios.get(`/api/status/${task.task_id}/`)
-          const data = response.data
-
-          updateTaskProgress(task.task_id, {
-            progress: data.progress || 0,
-            stage: data.stage || '',
-            message: data.message || '',
-            currentFrame: data.current_frame || null,
-            totalFrames: data.total_frames || null,
-          })
-
-          if (data.status === 'completed') {
-            updateTaskStatus(task.task_id, { status: 'completed', progress: 100 })
-            const resultResponse = await axios.get(`/api/result/${task.task_id}/`)
-            const result = resultResponse.data
-            const record = records.value.find((r) => r.task_id === task.task_id)
-            if (record) {
-              if (result.original_video_path) record.video_path = result.original_video_path
-              record.result = {
-                output_video_path: result.annotated_video_path || '',
-                cell_count: result.cell_count || 0,
-                total_frames: result.total_frames || 0,
-                video_duration: result.video_duration || 0,
-                model_name: result.model_name || 'best_split.pt',
-                cells: result.cells || [],
-              }
-              record.end_time = new Date()
-            }
-          } else if (data.status === 'failed') {
-            updateTaskStatus(task.task_id, { status: 'failed' })
-          }
-        } catch (error) {
-          console.error(`轮询任务 ${task.task_id} 失败:`, error)
-        }
-      })
-
-      await Promise.all(pollPromises)
+    pollIntervalId = window.setInterval(() => {
+      for (const task of records.value) {
+        if (isRunning(task.status)) void pollTask(task)
+      }
     }, 2000)
   }
 
@@ -415,85 +315,14 @@ export const useAnalysisStore = defineStore('analysis', () => {
   // ==========================================
   // 数据聚合函数（保持原有）
   // ==========================================
-  function aggregateCells(rawCells: any[]): CellData[] {
-    const cellGroups = new Map<number, any[]>()
-
-    for (const cell of rawCells) {
-      const trackId = cell.track_id
-      if (!cellGroups.has(trackId)) {
-        cellGroups.set(trackId, [])
-      }
-      cellGroups.get(trackId)!.push(cell)
+  function aggregateCells(rawCells: RawCellFrame[]): CellData[] {
+    const groups = new Map<number, RawCellFrame[]>()
+    for (const row of rawCells) {
+      if (!groups.has(row.track_id)) groups.set(row.track_id, [])
+      groups.get(row.track_id)!.push(row)
     }
-
-    const aggregatedCells: CellData[] = []
-
-    for (const [trackId, cells] of cellGroups.entries()) {
-      const frames = cells.map((c: any) => c.frame)
-      const widths = cells.map((c: any) => c.bb_width)
-      const heights = cells.map((c: any) => c.bb_height)
-      const confidences = cells.map((c: any) => c.conf)
-      const velocities = cells.map((c: any) => c.speed || 0)
-      const visibilities = cells.map((c: any) => c.visibility ?? 1)
-
-      const firstFrame = Math.min(...frames)
-      const lastFrame = Math.max(...frames)
-      const frameCount = frames.length
-      const avgWidth = widths.reduce((a: number, b: number) => a + b, 0) / widths.length
-      const avgHeight = heights.reduce((a: number, b: number) => a + b, 0) / heights.length
-      const avgConf = confidences.reduce((a: number, b: number) => a + b, 0) / confidences.length
-      const avgVelocity = velocities.reduce((a: number, b: number) => a + b, 0) / velocities.length
-      const avgVisibility = visibilities.reduce((a: number, b: number) => a + b, 0) / visibilities.length
-      const cellClass = cells[0]?.class_id ?? 0
-
-      const framesData: CellFrameData[] = cells.map((c: any) => {
-        const metrics = c.metrics_json || {}
-        return {
-          frame_number: c.frame,
-          position: {
-            x: metrics.center?.cx ?? (c.bb_left + c.bb_width / 2),
-            y: metrics.center?.cy ?? (c.bb_top + c.bb_height / 2)
-          },
-          area: c.area || (c.bb_width * c.bb_height),
-          velocity: {
-            vx: metrics.motion?.vx ?? 0,
-            vy: metrics.motion?.vy ?? 0,
-            speed: metrics.motion?.migration_speed ?? c.speed ?? 0
-          },
-          bounding_box: {
-            x: metrics.bbox?.left ?? c.bb_left,
-            y: metrics.bbox?.top ?? c.bb_top,
-            width: metrics.bbox?.width ?? c.bb_width,
-            height: metrics.bbox?.height ?? c.bb_height
-          }
-        }
-      })
-
-      const rawMetrics = cells.map((c: any) => c.metrics_json || {})
-
-      aggregatedCells.push({
-        cell_id: String(trackId),
-        first_frame: firstFrame,
-        last_frame: lastFrame,
-        frame_count: frameCount,
-        avg_width: avgWidth,
-        avg_height: avgHeight,
-        avg_conf: avgConf,
-        avg_velocity: avgVelocity,
-        frames: framesData,
-        rawMetrics: rawMetrics,
-        avgVisibility: avgVisibility,
-        cellClass: cellClass
-      })
-    }
-
-    aggregatedCells.sort((a, b) => {
-      const aId = parseInt(a.cell_id.replace(/\D/g, '') || '0', 10)
-      const bId = parseInt(b.cell_id.replace(/\D/g, '') || '0', 10)
-      return aId - bId
-    })
-
-    return aggregatedCells
+    return Array.from(groups.values(), transformCellData)
+      .sort((a, b) => Number(a.cell_id) - Number(b.cell_id))
   }
 
   // ==========================================
@@ -515,83 +344,6 @@ export const useAnalysisStore = defineStore('analysis', () => {
     } catch (error) {
       console.error('加载细胞数据失败:', error)
       return []
-    }
-  }
-
-  type RawCellFrame = {
-    frame: number
-    track_id: number
-    bb_left: number
-    bb_top: number
-    bb_width: number
-    bb_height: number
-    conf: number
-    class_id: number
-    visibility: number | null
-    area: number
-    speed: number
-    tracking_persistence: number
-    metrics_json: any
-  }
-
-  function transformCellData(rawFrames: RawCellFrame[]): CellData {
-    if (rawFrames.length === 0) {
-      throw new Error('No frame data provided')
-    }
-
-    const frames = rawFrames.map(r => r.frame)
-    const widths = rawFrames.map(r => r.bb_width)
-    const heights = rawFrames.map(r => r.bb_height)
-    const confidences = rawFrames.map(r => r.conf)
-    const velocities = rawFrames.map(r => r.speed || 0)
-    const visibilities = rawFrames.map(r => r.visibility ?? 1)
-
-    const firstFrame = Math.min(...frames)
-    const lastFrame = Math.max(...frames)
-    const frameCount = frames.length
-    const avgWidth = widths.reduce((a, b) => a + b, 0) / widths.length
-    const avgHeight = heights.reduce((a, b) => a + b, 0) / heights.length
-    const avgConf = confidences.reduce((a, b) => a + b, 0) / confidences.length
-    const avgVelocity = velocities.reduce((a, b) => a + b, 0) / velocities.length
-    const avgVisibility = visibilities.reduce((a, b) => a + b, 0) / visibilities.length
-    const cellClass = rawFrames[0]!.class_id
-
-    const framesData: CellFrameData[] = rawFrames.map(r => {
-      const metrics = r.metrics_json || {}
-      return {
-        frame_number: r.frame,
-        position: {
-          x: metrics.center?.cx ?? (r.bb_left + r.bb_width / 2),
-          y: metrics.center?.cy ?? (r.bb_top + r.bb_height / 2)
-        },
-        area: r.area || (r.bb_width * r.bb_height),
-        velocity: {
-          vx: metrics.motion?.vx ?? 0,
-          vy: metrics.motion?.vy ?? 0,
-          speed: metrics.motion?.migration_speed ?? r.speed ?? 0
-        },
-        bounding_box: {
-          x: metrics.bbox?.left ?? r.bb_left,
-          y: metrics.bbox?.top ?? r.bb_top,
-          width: metrics.bbox?.width ?? r.bb_width,
-          height: metrics.bbox?.height ?? r.bb_height
-        }
-      }
-    })
-
-    return {
-      cell_id: String(rawFrames[0]!.track_id),
-      first_frame: firstFrame,
-      last_frame: lastFrame,
-      frame_count: frameCount,
-      avg_width: avgWidth,
-      avg_height: avgHeight,
-      avg_conf: avgConf,
-      avg_velocity: avgVelocity,
-      frames: framesData,
-      rawMetrics: rawFrames.map(r => r.metrics_json || {}),
-      avgVisibility,
-      cellClass
     }
   }
 
@@ -776,7 +528,8 @@ function extractFeatureValue(cell: CellData, feature: string, frameIndex?: numbe
     sortConditions,
     selectRecord,
     clearSelection,
-    addRecord,
+    resetHistory,
+    historyError,
     selectCell,
     backToResultList,
     goToCompareResult,
@@ -787,7 +540,6 @@ function extractFeatureValue(cell: CellData, feature: string, frameIndex?: numbe
     loadHistoryTasks,
     deleteRecord,
     addProcessingRecord,
-    updateTaskProgress,
     startGlobalPolling,
     stopGlobalPolling,
     setSortConditions,

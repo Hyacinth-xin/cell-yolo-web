@@ -22,30 +22,17 @@ const annotatedVideoError = ref(false)
 // 视频布局模式：'side-by-side' (并排) 或 'stacked' (上下)
 const videoLayoutMode = ref<'side-by-side' | 'stacked'>('side-by-side')
 
-// 播放速率选项
+// 慢放便于观察轨迹。两路视频的默认值和当前值都使用菜单标示的实际倍率。
+const defaultRate = 0.5
 const playbackRates = [0.25, 0.5, 1, 2]
-const currentPlaybackRate = ref(1)
+const currentPlaybackRate = ref(defaultRate)
 const showRateMenu = ref(false)
 
-function getNativePlaybackRate(displayRate: number): number {
-  if (displayRate === 2) return 1
-  if (displayRate === 1) return 0.5
-  if (displayRate === 0.5) return 0.25
-  if (displayRate === 0.25) return 0.125
-  return 1
-}
-
-// 监听record.task_id变化，切换记录卡时重置播放速率
 watch(() => props.record.task_id, () => {
-  currentPlaybackRate.value = 1
+  currentPlaybackRate.value = defaultRate
   showRateMenu.value = false
-  const nativeRate = getNativePlaybackRate(1)
-  if (originalVideoRef.value) {
-    originalVideoRef.value.playbackRate = nativeRate
-  }
-  if (annotatedVideoRef.value) {
-    annotatedVideoRef.value.playbackRate = nativeRate
-  }
+  originalVideoError.value = false
+  annotatedVideoError.value = false
 })
 
 // 切换视频布局模式
@@ -58,17 +45,23 @@ function toggleRateMenu() {
   showRateMenu.value = !showRateMenu.value
 }
 
-// 设置播放速率
+function closeRateMenuOnExit(event: FocusEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) {
+    showRateMenu.value = false
+  }
+}
+
 function setPlaybackRate(rate: number) {
   currentPlaybackRate.value = rate
-  const nativeRate = getNativePlaybackRate(rate)
-  if (originalVideoRef.value) {
-    originalVideoRef.value.playbackRate = nativeRate
-  }
-  if (annotatedVideoRef.value) {
-    annotatedVideoRef.value.playbackRate = nativeRate
-  }
   showRateMenu.value = false
+}
+
+// 通过浏览器自带控件调整一路时，同步另一条视频和菜单显示。
+function onNativeRateChange(event: Event) {
+  const video = event.currentTarget as HTMLVideoElement
+  if (video.playbackRate !== currentPlaybackRate.value) {
+    setPlaybackRate(video.playbackRate)
+  }
 }
 
 // 同时播放功能
@@ -102,16 +95,6 @@ function handleRewindBoth() {
     annotatedVideoRef.value.pause()
   }
 }
-
-/*
- * 前进/后退一帧功能已移除。
- *
- * 原因：HTML5 video.currentTime 的帧级跳转仅在 Safari (macOS) 上可靠，
- * Chrome / Firefox / Edge 会吸附到最近的关键帧 (keyframe)，无法精确逐帧定位。
- *
- * 替代方案：使用"细化视图"中的 FrameAnalysis 组件——
- * 它通过后端 /api/frame/ 接口加载静态帧图片，全平台通用。
- */
 
 // 获取视频 URL
 function getVideoUrl(taskId: string): string {
@@ -156,8 +139,10 @@ function handleVideoError(event: Event) {
           </svg>
         </div>
         <div class="stat-content">
-          <p class="stat-label">细胞总数</p>
-          <p class="stat-value">{{ record.result?.cell_count || 0 }}</p>
+          <p class="stat-label">{{ record.result?.raw_cell_count == null ? '轨迹数（旧版）' : '保留轨迹 / 原始轨迹' }}</p>
+          <p class="stat-value">
+            {{ record.result?.cell_count ?? '—' }}<template v-if="record.result?.raw_cell_count != null"> / {{ record.result.raw_cell_count }}</template>
+          </p>
         </div>
       </div>
 
@@ -221,6 +206,9 @@ function handleVideoError(event: Event) {
           <video
             ref="originalVideoRef"
             :src="getOriginalVideoUrl(record.task_id)"
+            :defaultPlaybackRate.prop="currentPlaybackRate"
+            :playbackRate.prop="currentPlaybackRate"
+            @ratechange="onNativeRateChange"
             controls
             class="video-player"
             @error="handleVideoError"
@@ -242,8 +230,8 @@ function handleVideoError(event: Event) {
                 d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
               ></path>
             </svg>
-            <p class="placeholder-text">样例视频（演示数据）</p>
-            <p class="placeholder-hint">此为设计稿演示，无真实视频文件</p>
+            <p class="placeholder-text">无法播放视频</p>
+            <p class="placeholder-hint">请检查文件是否存在以及浏览器是否支持此格式</p>
           </div>
         </div>
       </div>
@@ -258,6 +246,9 @@ function handleVideoError(event: Event) {
           <video
             ref="annotatedVideoRef"
             :src="getVideoUrl(record.task_id)"
+            :defaultPlaybackRate.prop="currentPlaybackRate"
+            :playbackRate.prop="currentPlaybackRate"
+            @ratechange="onNativeRateChange"
             controls
             class="video-player"
             @error="handleVideoError"
@@ -279,8 +270,8 @@ function handleVideoError(event: Event) {
                 d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
               ></path>
             </svg>
-            <p class="placeholder-text">样例视频（演示数据）</p>
-            <p class="placeholder-hint">此为设计稿演示，无真实视频文件</p>
+            <p class="placeholder-text">无法播放视频</p>
+            <p class="placeholder-hint">请检查文件是否存在以及浏览器是否支持此格式</p>
           </div>
         </div>
       </div>
@@ -288,7 +279,7 @@ function handleVideoError(event: Event) {
 
     <!-- 视频功能栏 -->
     <div v-if="record.video_path || record.result?.output_video_path" class="video-controls-bar">
-      <button class="btn-control btn-control-primary" @click="toggleVideoLayout">
+      <button class="btn-control btn-control-primary layout-switch" @click="toggleVideoLayout">
         <svg
           fill="none"
           stroke="currentColor"
@@ -342,23 +333,7 @@ function handleVideoError(event: Event) {
         </svg>
         同时暂停
       </button>
-      <!--
-        前进/后退一帧按钮已移除。
-        原因：HTML5 video.currentTime 的帧级跳转仅在 Safari 上可靠，
-        Chrome/Firefox/Edge 会吸附到最近的关键帧，无法精确逐帧。
-        替代方案：使用"细化视图"中的 FrameAnalysis 组件——它通过
-        后端 /api/frame/ 接口加载静态帧图片，全平台通用。
-      -->
-      <!--
-      <button class="btn-control" @click="handleBackwardFrame">
-        ...
-        后退一帧
-      </button>
-      <button class="btn-control" @click="handleForwardFrame">
-        ...
-        前进一帧
-      </button>
-      -->
+      <!-- 按帧查看使用独立的「逐帧分析」页签，按帧号向后端取图。 -->
       <button class="btn-control" @click="handleRewindBoth">
         <svg
           fill="none"
@@ -375,8 +350,9 @@ function handleVideoError(event: Event) {
         </svg>
         回到开始并暂停
       </button>
-      <div class="rate-control-wrapper">
-        <button class="btn-control" @click="toggleRateMenu">
+      <div class="rate-control-wrapper" @keydown.esc="showRateMenu = false"
+           @focusout="closeRateMenuOnExit">
+        <button class="btn-control" :aria-expanded="showRateMenu" @click="toggleRateMenu">
           <svg
             fill="none"
             stroke="currentColor"
@@ -390,7 +366,7 @@ function handleVideoError(event: Event) {
               d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
             ></path>
           </svg>
-          调整速率: {{ currentPlaybackRate }}x
+          播放速度 {{ currentPlaybackRate }}×{{ currentPlaybackRate === defaultRate ? '（默认）' : '' }}
           <svg
             fill="none"
             stroke="currentColor"
@@ -415,7 +391,7 @@ function handleVideoError(event: Event) {
             :class="{ 'rate-option-active': rate === currentPlaybackRate }"
             @click="setPlaybackRate(rate)"
           >
-            {{ rate }}x
+            {{ rate }}×{{ rate === defaultRate ? '（默认）' : '' }}
           </button>
         </div>
       </div>
@@ -425,6 +401,7 @@ function handleVideoError(event: Event) {
 
 <style scoped>
 .video-comparison {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -432,7 +409,7 @@ function handleVideoError(event: Event) {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -447,11 +424,6 @@ function handleVideoError(event: Event) {
   transition: background 0.3s, border-color 0.3s;
 }
 
-:global(:root:not(.dark)) .stat-card {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .stat-icon {
   width: 48px;
   height: 48px;
@@ -463,11 +435,6 @@ function handleVideoError(event: Event) {
   color: var(--accent-blue);
   flex-shrink: 0;
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .stat-icon {
-  background: var(--alpha-badge);
-  color: var(--accent-blue);
 }
 
 .stat-icon svg {
@@ -486,20 +453,12 @@ function handleVideoError(event: Event) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .stat-label {
-  color: var(--text-muted-light);
-}
-
 .stat-value {
   font-size: 1.75rem;
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .stat-value {
-  color: var(--text-primary-light);
 }
 
 /* VideoPlayer 样式 */
@@ -552,34 +511,28 @@ function handleVideoError(event: Event) {
   margin: 1.5rem 0;
 }
 
-:global(:root:not(.dark)) .video-divider {
-  background: var(--border-color-light);
-}
-
 .video-controls-bar {
   display: flex;
-  justify-content: space-evenly;
-  width: 80%;
-  margin: 0 auto 0.01rem auto;
-  padding: 1.25rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.875rem;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 10px;
   transition: background 0.3s, border-color 0.3s;
 }
 
-:global(:root:not(.dark)) .video-controls-bar {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-control {
-  padding: 0.625rem 1.25rem;
+  padding: 0.625rem 0.875rem;
+  white-space: nowrap;
   background: var(--bg-input);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  font-size: 1.1rem;
+  font-size: 0.9375rem;
   cursor: pointer;
   transition: all 0.2s;
   display: flex;
@@ -587,20 +540,9 @@ function handleVideoError(event: Event) {
   gap: 0.625rem;
 }
 
-:global(:root:not(.dark)) .btn-control {
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-control:hover {
   background: var(--bg-hover);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-control:hover {
-  background: var(--bg-hover);
-  border-color: var(--text-disabled-light);
 }
 
 .btn-control svg {
@@ -609,26 +551,15 @@ function handleVideoError(event: Event) {
 }
 
 .btn-control-primary {
-  background: var(--accent-blue);
+  background: var(--wb-button);
   color: #fff;
   border-color: var(--accent-blue);
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .btn-control-primary {
-  background: var(--accent-blue);
-  color: #fff;
-  border-color: var(--accent-blue);
-}
-
 .btn-control-primary:hover {
   background: var(--accent-blue-hover);
   border-color: var(--accent-blue-hover);
-}
-
-:global(:root:not(.dark)) .btn-control-primary:hover {
-  background: var(--accent-info-hover);
-  border-color: var(--accent-info-hover);
 }
 
 .video-section h3 {
@@ -639,20 +570,12 @@ function handleVideoError(event: Event) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .video-section h3 {
-  color: var(--text-primary-light);
-}
-
 .video-container {
   position: relative;
   background: var(--bg-main);
   border-radius: 8px;
   overflow: hidden;
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .video-container {
-  background: var(--bg-main-light);
 }
 
 .video-placeholder {
@@ -669,20 +592,12 @@ function handleVideoError(event: Event) {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .video-placeholder {
-  background: var(--alpha-toast-light);
-}
-
 .placeholder-icon {
   width: 64px;
   height: 64px;
   color: var(--text-muted);
   margin-bottom: 1rem;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .placeholder-icon {
-  color: var(--text-disabled-light);
 }
 
 .placeholder-text {
@@ -692,19 +607,11 @@ function handleVideoError(event: Event) {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .placeholder-text {
-  color: var(--text-primary-light);
-}
-
 .placeholder-hint {
   font-size: 0.875rem;
   color: var(--text-muted);
   margin: 0;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .placeholder-hint {
-  color: var(--text-muted-light);
 }
 
 .video-container {
@@ -713,10 +620,6 @@ function handleVideoError(event: Event) {
   overflow: hidden;
   border: 1px solid var(--border-color);
   transition: border-color 0.3s;
-}
-
-:global(:root:not(.dark)) .video-container {
-  border-color: var(--border-color-light);
 }
 
 .video-player {
@@ -738,22 +641,19 @@ function handleVideoError(event: Event) {
 }
 
 .rate-dropdown-menu {
+  display: flex;
+  flex-direction: column;
   position: absolute;
   bottom: calc(100% + 8px);
-  left: 0;
-  min-width: 120px;
+  right: 0;
+  width: 100%;
+  white-space: nowrap;
   background: var(--bg-input);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   padding: 0.5rem 0;
   z-index: 100;
   box-shadow: var(--shadow-lg);
-}
-
-:global(:root:not(.dark)) .rate-dropdown-menu {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-  box-shadow: var(--shadow-lg-light);
 }
 
 .rate-option {
@@ -768,34 +668,17 @@ function handleVideoError(event: Event) {
   font-size: 0.875rem;
 }
 
-:global(:root:not(.dark)) .rate-option {
-  color: var(--text-primary-light);
-}
-
 .rate-option:hover {
   background: var(--bg-hover);
 }
 
-:global(:root:not(.dark)) .rate-option:hover {
-  background: var(--bg-hover);
-}
-
 .rate-option-active {
-  background: var(--accent-blue);
-  color: #fff;
-}
-
-:global(:root:not(.dark)) .rate-option-active {
-  background: var(--accent-blue);
+  background: var(--wb-button);
   color: #fff;
 }
 
 .rate-option-active:hover {
   background: var(--accent-blue-hover);
-}
-
-:global(:root:not(.dark)) .rate-option-active:hover {
-  background: var(--accent-info-hover);
 }
 
 .dropdown-arrow {
@@ -807,5 +690,20 @@ function handleVideoError(event: Event) {
 
 .dropdown-arrow-open {
   transform: rotate(180deg);
+}
+@container (max-width: 640px) {
+  .videos-wrapper { flex-direction: column; gap: 1.25rem; }
+  .video-section-half { flex: none; }
+  .video-divider, .layout-switch { display: none; }
+  .video-player { max-height: 50vh; object-fit: contain; }
+}
+.stat-card { border-radius: var(--wb-radius); }
+.video-container { background: var(--bg-video); border-radius: 12px; }
+.video-controls-bar { border-radius: 12px; }
+@container (max-width: 440px) {
+  .video-controls-bar { padding: 8px; gap: 6px; }
+  .btn-control { padding: 8px; font-size: 13px; }
+  .stat-card { padding: 12px; }
+  .stat-value { font-size: 20px; }
 }
 </style>

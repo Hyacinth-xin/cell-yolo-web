@@ -484,7 +484,7 @@ onBeforeUnmount(() => {
 
 .btn-run,
 .btn-confirm {
-  background: var(--accent-blue);
+  background: var(--wb-button);
   border-color: var(--accent-blue);
   color: #fff;
 }
@@ -538,7 +538,7 @@ onBeforeUnmount(() => {
 .page-content {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0,1fr));
   gap: 12px;
   padding: 12px;
 }
@@ -775,5 +775,17 @@ onBeforeUnmount(() => {
   .palette-grid {
     grid-template-columns: 1fr;
   }
+}
+.page-header, .example-toolbar, .guide-actions { flex-wrap: wrap; }
+.panel-title, .page-header h2 { font-weight: 600; }
+.task-pill { overflow-wrap: anywhere; }
+.page-content { padding: 18px; gap: 16px; }
+.result-panel, .editor-panel { min-width: 0; border-radius: var(--wb-radius); }
+.example-toolbar select { min-width: 0; max-width: 100%; }
+.guide-card, .palette-card { max-height: 88dvh; overflow: auto; }
+@media (max-width: 900px) {
+  .free-plot-page { height: auto; min-height: 100dvh; overflow: auto; }
+  .page-content { grid-template-columns: minmax(0, 1fr); }
+  .editor-panel { min-height: 460px; }
 }
 </style>

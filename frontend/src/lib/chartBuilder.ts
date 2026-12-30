@@ -10,8 +10,10 @@ export interface ChartBuilderOptions {
 }
 
 function getFeatureLabel(feature: string): string {
-  if (feature === 'area') return '面积 (μm²)'
-  if (feature === 'speed' || feature === 'migration_speed') return '速度 (μm/帧)'
+  if (feature === 'area') return '外接框面积 (px²)'
+  if (feature === 'speed' || feature === 'migration_speed') return '速度 (px/frame)'
+  if (feature === 'perimeter') return '外接框周长 (px)'
+  if (feature === 'circularity') return '外接框圆度'
   return feature
 }
 
@@ -586,7 +588,7 @@ export function buildOption(chartType: string, filteredCells: CellData[], cfg: a
             borderWidth: 1,
             formatter: (params: any) => {
               const d = params.data
-              return `Cell: ${d.cellId}<br/>Frame: ${d.frame}<br/>X: ${Number(d.value[0] ?? 0).toFixed(2)} μm<br/>Y: ${Number(d.value[1] ?? 0).toFixed(2)} μm`
+              return `Cell: ${d.cellId}<br/>Frame: ${d.frame}<br/>X: ${Number(d.value[0] ?? 0).toFixed(2)} px<br/>Y: ${Number(d.value[1] ?? 0).toFixed(2)} px`
             },
           },
           graphic: quadFrames.map((f: number, idx: number) => ({
@@ -690,13 +692,13 @@ export function buildOption(chartType: string, filteredCells: CellData[], cfg: a
           formatter: (params: any) => {
             const d = params.data
             const colorInfo = useColorMap ? `<br/>${cfg?.colorBy}: ${Number(d.value?.[2] ?? 0).toFixed(3)}` : ''
-            return `Cell: ${d.cellId}<br/>Frame: ${d.frame}<br/>X: ${Number(d.value?.[0] ?? 0).toFixed(2)} μm<br/>Y: ${Number(d.value?.[1] ?? 0).toFixed(2)} μm${colorInfo}`
+            return `Cell: ${d.cellId}<br/>Frame: ${d.frame}<br/>X: ${Number(d.value?.[0] ?? 0).toFixed(2)} px<br/>Y: ${Number(d.value?.[1] ?? 0).toFixed(2)} px${colorInfo}`
           },
         },
         grid: getAcademicGrid(useColorMap ? '18%' : '8%'),
         xAxis: {
           type: 'value',
-          name: 'X 位置 (μm)',
+          name: 'X 位置 (px)',
           min: fixedScatterBounds.xMin,
           max: fixedScatterBounds.xMax,
           axisLabel: getAxisLabelStyle(),
@@ -709,7 +711,7 @@ export function buildOption(chartType: string, filteredCells: CellData[], cfg: a
         },
         yAxis: {
           type: 'value',
-          name: 'Y 位置 (μm)',
+          name: 'Y 位置 (px)',
           min: fixedScatterBounds.yMin,
           max: fixedScatterBounds.yMax,
           axisLabel: getAxisLabelStyle(),
@@ -810,7 +812,7 @@ export function buildOption(chartType: string, filteredCells: CellData[], cfg: a
 
       const crossSeries = isNormalized ? [ { name: '__axis_x', type: 'line' as const, silent: true, showSymbol: false, z: 1, lineStyle: { type: 'dashed' as const, width: 1, color: '#b0b3b9', opacity: 0.7 }, data: [[-bound, 0], [bound, 0]], tooltip: { show: false } }, { name: '__axis_y', type: 'line' as const, silent: true, showSymbol: false, z: 1, lineStyle: { type: 'dashed' as const, width: 1, color: '#b0b3b9', opacity: 0.7 }, data: [[0, -bound], [0, bound]], tooltip: { show: false } } ] : []
 
-      const radiusLabelSeries = isNormalized ? [ { name: '__radius_labels', type: 'scatter' as const, silent: true, symbolSize: 2, itemStyle: { color: 'transparent' }, label: { show: true, formatter: (p: any) => `${p.value?.[2] ?? ''} μm`, color: '#2c2f36', fontSize: baseFontSize, position: 'right' as const }, data: concentricRadii.filter((r) => r < bound).map((r) => [r, 0, r]), tooltip: { show: false }, z: 2 } ] : []
+      const radiusLabelSeries = isNormalized ? [ { name: '__radius_labels', type: 'scatter' as const, silent: true, symbolSize: 2, itemStyle: { color: 'transparent' }, label: { show: true, formatter: (p: any) => `${p.value?.[2] ?? ''} px`, color: '#2c2f36', fontSize: baseFontSize, position: 'right' as const }, data: concentricRadii.filter((r) => r < bound).map((r) => [r, 0, r]), tooltip: { show: false }, z: 2 } ] : []
 
       const styledTrajectorySeries = series.map((s: any) => ({ ...s, z: 3, lineStyle: { ...s.lineStyle, opacity: isNormalized ? 0.82 : s.lineStyle?.opacity } }))
 
@@ -824,8 +826,8 @@ export function buildOption(chartType: string, filteredCells: CellData[], cfg: a
         grid: isNormalized
           ? { left: '16%', right: '16%', top: '16%', bottom: '16%', containLabel: false }
           : { ...getAcademicGrid(), left: '16%' },
-        xAxis: { type: 'value', name: isNormalized ? 'Normalized X (μm)' : 'X 位置 (μm)', nameLocation: 'middle', nameGap: 40, nameTextStyle: getAxisNameStyle(), min: isNormalized ? (trajectoryBounds as { min: number; max: number }).min : (trajectoryBounds as any).xMin, max: isNormalized ? (trajectoryBounds as { min: number; max: number }).max : (trajectoryBounds as any).xMax, axisLine: getAcademicAxisLine(), splitLine: isNormalized ? { show: true, lineStyle: { color: '#9ca3af', width: 1.1, opacity: 0.95 } } : getAcademicSplitLine(), minorTick: isNormalized ? { show: true } : undefined, minorSplitLine: isNormalized ? { show: true, lineStyle: { color: '#d1d5db', width: 1, opacity: 0.8 } } : undefined, axisLabel: isNormalized ? { ...getAxisLabelStyle(), margin: 10 } : getAxisLabelStyle(), scale: true },
-        yAxis: { type: 'value', name: isNormalized ? 'Normalized Y (μm)' : 'Y 位置 (μm)', nameLocation: 'middle', nameGap: isNormalized ? 56 : 68, nameTextStyle: getAxisNameStyle(), min: isNormalized ? (trajectoryBounds as { min: number; max: number }).min : (trajectoryBounds as any).yMin, max: isNormalized ? (trajectoryBounds as { min: number; max: number }).max : (trajectoryBounds as any).yMax, axisLine: getAcademicAxisLine(), splitLine: isNormalized ? { show: true, lineStyle: { color: '#9ca3af', width: 1.1, opacity: 0.95 } } : getAcademicSplitLine(), minorTick: isNormalized ? { show: true } : undefined, minorSplitLine: isNormalized ? { show: true, lineStyle: { color: '#d1d5db', width: 1, opacity: 0.8 } } : undefined, axisLabel: isNormalized ? { ...getAxisLabelStyle(), margin: 10 } : getAxisLabelStyle(), scale: true },
+        xAxis: { type: 'value', name: isNormalized ? 'Normalized X (px)' : 'X 位置 (px)', nameLocation: 'middle', nameGap: 40, nameTextStyle: getAxisNameStyle(), min: isNormalized ? (trajectoryBounds as { min: number; max: number }).min : (trajectoryBounds as any).xMin, max: isNormalized ? (trajectoryBounds as { min: number; max: number }).max : (trajectoryBounds as any).xMax, axisLine: getAcademicAxisLine(), splitLine: isNormalized ? { show: true, lineStyle: { color: '#9ca3af', width: 1.1, opacity: 0.95 } } : getAcademicSplitLine(), minorTick: isNormalized ? { show: true } : undefined, minorSplitLine: isNormalized ? { show: true, lineStyle: { color: '#d1d5db', width: 1, opacity: 0.8 } } : undefined, axisLabel: isNormalized ? { ...getAxisLabelStyle(), margin: 10 } : getAxisLabelStyle(), scale: true },
+        yAxis: { type: 'value', name: isNormalized ? 'Normalized Y (px)' : 'Y 位置 (px)', nameLocation: 'middle', nameGap: isNormalized ? 56 : 68, nameTextStyle: getAxisNameStyle(), min: isNormalized ? (trajectoryBounds as { min: number; max: number }).min : (trajectoryBounds as any).yMin, max: isNormalized ? (trajectoryBounds as { min: number; max: number }).max : (trajectoryBounds as any).yMax, axisLine: getAcademicAxisLine(), splitLine: isNormalized ? { show: true, lineStyle: { color: '#9ca3af', width: 1.1, opacity: 0.95 } } : getAcademicSplitLine(), minorTick: isNormalized ? { show: true } : undefined, minorSplitLine: isNormalized ? { show: true, lineStyle: { color: '#d1d5db', width: 1, opacity: 0.8 } } : undefined, axisLabel: isNormalized ? { ...getAxisLabelStyle(), margin: 10 } : getAxisLabelStyle(), scale: true },
         visualMap: undefined,
         series: [...(circleSeries as any), ...(crossSeries as any), ...(radiusLabelSeries as any), ...styledTrajectorySeries],
       }

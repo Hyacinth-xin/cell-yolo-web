@@ -69,16 +69,17 @@ const frameCount = computed(() => {
 })
 
 // 计算属性：平均速度
-const avgSpeed = computed(() => {
-  if (displayCellData.value.frames.length === 0) return 0
-  const totalSpeed = displayCellData.value.frames.reduce((sum, f) => sum + f.velocity.speed, 0)
-  return totalSpeed / displayCellData.value.frames.length
-})
+const avgSpeed = computed(() => displayCellData.value.avg_velocity)
 
-// 计算属性：总移动距离
+// 逐段累加中心点的位移；跨多帧时速度之和不等于实际移动距离。
 const totalDistance = computed(() => {
-  if (displayCellData.value.frames.length === 0) return 0
-  return displayCellData.value.frames.reduce((sum, f) => sum + f.velocity.speed, 0)
+  return displayCellData.value.frames.reduce((sum, frame, index, frames) => {
+    const previous = frames[index - 1]
+    return previous ? sum + Math.hypot(
+      frame.position.x - previous.position.x,
+      frame.position.y - previous.position.y
+    ) : sum
+  }, 0)
 })
 
 // 计算属性：平均面积
@@ -141,13 +142,12 @@ const motionMetrics = computed(() => {
   }
 
   const metrics = displayCellData.value.rawMetrics
-  const migrationSpeed = metrics.map(m => m.motion?.migration_speed ?? 0)
   const msd = metrics.map(m => m.motion?.mean_square_displacement ?? 0)
   const persistenceIndex = metrics.map(m => m.motion?.persistence_index ?? 0)
   const turningAngle = metrics.map(m => m.motion?.turning_angle ?? 0)
 
   return {
-    avgMigrationSpeed: migrationSpeed.reduce((a, b) => a + b, 0) / migrationSpeed.length,
+    avgMigrationSpeed: avgSpeed.value,
     avgMSD: msd.reduce((a, b) => a + b, 0) / msd.length,
     avgPersistenceIndex: persistenceIndex.reduce((a, b) => a + b, 0) / persistenceIndex.length,
     avgTurningAngle: turningAngle.reduce((a, b) => a + b, 0) / turningAngle.length
@@ -217,7 +217,7 @@ const motionMetrics = computed(() => {
             <span class="info-value">{{ totalDistance.toFixed(1) }} px</span>
           </div>
           <div class="info-item">
-            <span class="info-label">平均面积</span>
+            <span class="info-label">外接框平均面积</span>
             <span class="info-value">{{ avgArea.toFixed(1) }} px²</span>
           </div>
         </div>
@@ -225,7 +225,7 @@ const motionMetrics = computed(() => {
 
       <!-- 形状特征区域 -->
       <div class="info-section shape-section">
-        <h3>形状特征</h3>
+        <h3>外接框形状特征</h3>
         <div class="info-grid">
           <div class="info-item">
             <span class="info-label">周长</span>
@@ -287,7 +287,7 @@ const motionMetrics = computed(() => {
                 <th>帧号</th>
                 <th>X 坐标</th>
                 <th>Y 坐标</th>
-                <th>面积</th>
+                <th>外接框面积</th>
                 <th>速度</th>
                 <th>VX</th>
                 <th>VY</th>
@@ -419,16 +419,8 @@ const motionMetrics = computed(() => {
   padding-left: 1rem;
 }
 
-:global(:root:not(.dark)) .shape-section {
-  border-left-color: var(--accent-green-light);
-}
-
 .shape-section h3 {
   color: var(--accent-green);
-}
-
-:global(:root:not(.dark)) .shape-section h3 {
-  color: var(--accent-green-light);
 }
 
 /* 运动特征区域 */
@@ -437,16 +429,8 @@ const motionMetrics = computed(() => {
   padding-left: 1rem;
 }
 
-:global(:root:not(.dark)) .motion-section {
-  border-left-color: var(--accent-blue-light);
-}
-
 .motion-section h3 {
   color: var(--accent-blue);
-}
-
-:global(:root:not(.dark)) .motion-section h3 {
-  color: var(--accent-blue-light);
 }
 
 .info-grid {
@@ -582,4 +566,9 @@ const motionMetrics = computed(() => {
 .detail-content::-webkit-scrollbar-thumb:hover {
   background: var(--border-hover);
 }
+.table-wrapper { overflow: auto; }
+.detail-header { flex-wrap: wrap; gap: 10px; }
+.info-grid { grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+.position-table :is(th,td) { white-space: nowrap; }
+.position-table td { border-color: var(--wb-line); }
 </style>
