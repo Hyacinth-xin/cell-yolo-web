@@ -4,7 +4,16 @@ from . import ai
 from .views.auth import LogoutView
 from .views.storage import StorageView
 
+from .views.lab import SessionInfo, LabSwitch, LabView, LabDownload
+from .views.projects import ProjectsView, ProjectView
+
 urlpatterns = [
+    path('session/', SessionInfo.as_view(), name='session_info'),
+    path('projects/', ProjectsView.as_view(), name='projects'),
+    path('projects/<int:pk>/', ProjectView.as_view(), name='project'),
+    path('lab/switch/', LabSwitch.as_view(), name='lab_switch'),
+    path('lab/', LabView.as_view(), name='lab'),
+    path('lab/models/<int:pk>/', LabDownload.as_view(), name='lab_model'),
     path('storage/', StorageView.as_view(), name='storage'),
     path('test/', views.test_api, name='test_api'),
 
