@@ -55,6 +55,7 @@ class User(BaseModel):
     email = models.CharField(max_length=255, null=True, blank=True, verbose_name='邮箱')
     password_hash = models.CharField(max_length=255, verbose_name='密码哈希')
     dark_mode = models.BooleanField(default=True, verbose_name='深色模式')
+    trash_retention_days = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='回收站保留天数')
     model_base_path = models.CharField(max_length=500, verbose_name='模型基础路径')
     output_base_path = models.CharField(max_length=500, verbose_name='输出基础路径')
 
@@ -143,6 +144,7 @@ class Task(BaseModel):
     imgsz = models.IntegerField(default=1024, verbose_name='图像尺寸')
     fps = models.IntegerField(default=10, verbose_name='帧率')
     annotated_video_name = models.CharField(max_length=255, null=True, blank=True, verbose_name='标注视频名称')
+    is_compact = models.BooleanField(default=False, verbose_name='已精简中间帧')
     error_message = models.TextField(null=True, blank=True, verbose_name='错误信息')
 
     class Meta:
@@ -182,7 +184,7 @@ class Cell(BaseModel):
         },
         "visibility": float,
         "cell_class": int,
-        "confidence": float
+        "confidence": float | None
     }
     """
     def get_default_metrics():
@@ -201,7 +203,7 @@ class Cell(BaseModel):
             },
             "visibility": 1.0,
             "cell_class": 0,
-            "confidence": 1.0
+            "confidence": None
         }
 
     task = models.ForeignKey(Task, on_delete=models.DO_NOTHING, db_column='task_id', verbose_name='所属任务')
@@ -211,7 +213,7 @@ class Cell(BaseModel):
     bb_top = models.FloatField(verbose_name='边界框左上角Y')
     bb_width = models.FloatField(verbose_name='边界框宽度')
     bb_height = models.FloatField(verbose_name='边界框高度')
-    conf = models.FloatField(verbose_name='置信度')
+    conf = models.FloatField(null=True, blank=True, verbose_name='置信度')
     class_id = models.IntegerField(default=0, verbose_name='类别')
     visibility = models.FloatField(null=True, blank=True, verbose_name='可见性')
     area = models.FloatField(default=0.0, verbose_name='面积')
@@ -255,6 +257,7 @@ class TaskStatus(BaseModel):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name='状态')
     progress = models.IntegerField(default=0, verbose_name='进度（0-100）')
     stage = models.CharField(max_length=50, null=True, blank=True, verbose_name='当前阶段')
+    worker_owner = models.CharField(max_length=255, null=True, blank=True, verbose_name='执行进程标记')
     current_frame = models.IntegerField(default=0, verbose_name='当前处理帧数')
     total_frames = models.IntegerField(default=0, verbose_name='总帧数')
     error_message = models.TextField(null=True, blank=True, verbose_name='错误信息')
@@ -271,3 +274,82 @@ class TaskStatus(BaseModel):
 
     def __str__(self):
         return f"Task {self.task.task_id} - {self.status} - Frame {self.current_frame}/{self.total_frames}"
+
+
+# 旧任务默认不关联项目，项目归属独立于个人数据目录。
+class Project(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.PROTECT, related_name='owned_projects')
+    name = models.CharField(max_length=100)
+    purpose = models.CharField(max_length=500, blank=True)
+    archived = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class ProjectMember(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+
+    class Meta:
+        unique_together = [('project', 'user')]
+
+
+class ExperimentGroup(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='groups')
+    name = models.CharField(max_length=80)
+
+    class Meta:
+        unique_together = [('project', 'name')]
+
+
+class ProjectTask(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name='items')
+    task = models.OneToOneField(Task, on_delete=models.PROTECT, related_name='project_item')
+    group = models.ForeignKey(ExperimentGroup, null=True, on_delete=models.PROTECT)
+    sample = models.CharField(max_length=100, blank=True)
+    conditions = models.CharField(max_length=500, blank=True)
+
+
+class TaskGrant(models.Model):
+    item = models.ForeignKey(ProjectTask, on_delete=models.CASCADE, related_name='grants')
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    can_export = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = [('item', 'user')]
+
+
+class Submission(models.Model):
+    item = models.ForeignKey(ProjectTask, on_delete=models.PROTECT, related_name='versions')
+    number = models.PositiveIntegerField()
+    reviewer = models.ForeignKey(User, on_delete=models.PROTECT)
+    status = models.CharField(max_length=16, default='pending')
+    snapshot = models.JSONField()
+    submitted = models.DateTimeField(auto_now_add=True)
+    decided = models.DateTimeField(null=True)
+    comment = models.CharField(max_length=1000, blank=True)
+
+    class Meta:
+        unique_together = [('item', 'number')]
+
+
+class Activity(models.Model):
+    project = models.ForeignKey(Project, null=True, on_delete=models.PROTECT, related_name='events')
+    actor = models.ForeignKey(User, on_delete=models.PROTECT)
+    action = models.CharField(max_length=300)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class LabConfig(models.Model):
+    # 仅允许在服务端指定管理员。
+    admin = models.ForeignKey(User, on_delete=models.PROTECT)
+    enabled = models.BooleanField(default=False)
+
+
+class LabMember(models.Model):
+    user = models.OneToOneField(User, on_delete=models.PROTECT)
+    curator = models.BooleanField(default=False)
+
+
+class LabModel(models.Model):
+    model = models.OneToOneField(ModelFile, on_delete=models.PROTECT)
+    published = models.DateTimeField(auto_now_add=True)
