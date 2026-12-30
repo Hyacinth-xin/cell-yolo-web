@@ -31,7 +31,7 @@ def get_thread_prefix(task_id: str = None):
 
 # 添加路径
 # 从 services 目录到 web 目录需要 4 个 parent
-WEB_ROOT = Path(__file__).parent.parent.parent.parent
+WEB_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 ULTRALYTICS_DIR = WEB_ROOT / "libs" / "ultralytics"
 sys.path.insert(0, str(ULTRALYTICS_DIR))
 
@@ -162,8 +162,7 @@ def generate_video_with_imageio(frames, output_path, fps):
     与 convert.py 保持相同的编码参数
     """
     if not frames:
-        print(f"{get_thread_prefix()} 没有帧可写入视频")
-        return
+        raise ValueError("没有帧可写入视频")
 
     # 获取第一帧的尺寸
     first_frame = frames[0]
@@ -188,24 +187,25 @@ def generate_video_with_imageio(frames, output_path, fps):
         ]
     )
 
-    # 写入所有帧
-    for i, frame in enumerate(frames):
-        # 确保帧格式正确 (RGB uint8)
-        if len(frame.shape) == 2:
-            frame = np.stack([frame, frame, frame], axis=-1)
-        elif frame.shape[2] == 4:
-            frame = frame[:, :, :3]
-        
-        if frame.dtype != np.uint8:
-            frame = (frame / frame.max() * 255).astype(np.uint8)
-        
-        writer.append_data(frame)
-        
-        # 每10帧输出一次进度
-        if (i + 1) % 10 == 0 or i == len(frames) - 1:
-            print(f"{get_thread_prefix()} 视频编码进度: {i + 1}/{len(frames)}")
+    try:
+        # 写入所有帧
+        for i, frame in enumerate(frames):
+            # 确保帧格式正确 (RGB uint8)
+            if len(frame.shape) == 2:
+                frame = np.stack([frame, frame, frame], axis=-1)
+            elif frame.shape[2] == 4:
+                frame = frame[:, :, :3]
 
-    writer.close()
+            if frame.dtype != np.uint8:
+                frame = (frame / frame.max() * 255).astype(np.uint8)
+
+            writer.append_data(frame)
+
+            # 每10帧输出一次进度
+            if (i + 1) % 10 == 0 or i == len(frames) - 1:
+                print(f"{get_thread_prefix()} 视频编码进度: {i + 1}/{len(frames)}")
+    finally:
+        writer.close()
 
     print(f"{get_thread_prefix()} ✅ 视频已保存到: {output_path}")
     print(f"{get_thread_prefix()} 📊 视频信息:")
@@ -242,12 +242,18 @@ def run_tracking_with_colored_masks(
     # 获取所有图像
     image_files = sorted(source_path.glob("*.tif")) + sorted(source_path.glob("*.png")) + sorted(source_path.glob("*.jpg"))
     if not image_files:
-        print(f"{get_thread_prefix(task_id)} 未找到图像文件在: {source_dir}")
-        return
+        raise ValueError(f"输入目录没有图像帧: {source_dir}")
 
     print(f"{get_thread_prefix(task_id)} 找到 {len(image_files)} 张图像")
 
     frames = []
+
+    def save_frame(image_file, image):
+        output_file = output_path / f"{image_file.stem}.png"
+        if not cv2.imwrite(str(output_file), image):
+            raise OSError(f"标注帧保存失败: {output_file.name}")
+        frames.append(image.copy())
+
     # ========== TXT 输出相关 ==========
     all_tracking_results = []   # MOT 汇总
     per_frame_results = {}      # 每帧 label
@@ -265,8 +271,7 @@ def run_tracking_with_colored_masks(
         # 读取原图
         img = cv2.imread(str(img_file))
         if img is None:
-            print(f"{get_thread_prefix(task_id)} 无法读取: {img_file}")
-            continue
+            raise OSError(f"图像帧读取失败: {img_file.name}")
 
         im0 = img.copy()
         img_h, img_w = im0.shape[:2]
@@ -275,9 +280,7 @@ def run_tracking_with_colored_masks(
         results = model.predict(source=str(img_file), conf=conf, imgsz=imgsz, verbose=False)
 
         if len(results) == 0:
-            save_path = output_path / f"{img_file.stem}.png"
-            cv2.imwrite(str(save_path), im0)
-            frames.append(im0.copy())
+            save_frame(img_file, im0)
             per_frame_results[img_file.stem] = []
             continue
 
@@ -291,16 +294,10 @@ def run_tracking_with_colored_masks(
             det = torch.cat([result.boxes.xyxy, result.boxes.conf.unsqueeze(1), result.boxes.cls.unsqueeze(1)], dim=1)
             masks = result.masks.data if result.masks is not None else None
         else:
-            save_path = output_path / f"{img_file.stem}.png"
-            cv2.imwrite(str(save_path), im0)
-            frames.append(im0.copy())
-            per_frame_results[img_file.stem] = []
-            continue
+            raise ValueError(f"第 {frame_idx} 帧的结果格式无法识别")
 
         if det is None or len(det) == 0:
-            save_path = output_path / f"{img_file.stem}.png"
-            cv2.imwrite(str(save_path), im0)
-            frames.append(im0.copy())
+            save_frame(img_file, im0)
             per_frame_results[img_file.stem] = []
             continue
 
@@ -352,7 +349,8 @@ def run_tracking_with_colored_masks(
                     frame_idx, track_id,
                     round(bb_left, 2), round(bb_top, 2),
                     round(bb_w, 2), round(bb_h, 2),
-                    1.0, class_id, 1
+                    # 跟踪行没有来自检测器的可靠匹配分数，保留空列。
+                    '', class_id, 1
                 ])
 
                 # --- 每帧 label 格式 (归一化坐标): track_id class_id xc yc w h ---
@@ -381,10 +379,7 @@ def run_tracking_with_colored_masks(
 
         per_frame_results[img_file.stem] = frame_labels
 
-        # 保存 PNG
-        save_path = output_path / f"{img_file.stem}.png"
-        cv2.imwrite(str(save_path), im0)
-        frames.append(im0.copy())
+        save_frame(img_file, im0)
 
     print(f"{get_thread_prefix(task_id)} PNG 图像已保存到: {output_path}")
 
@@ -408,14 +403,14 @@ def run_tracking_with_colored_masks(
                 f.write(' '.join(map(str, row)) + '\n')
     print(f"{get_thread_prefix(task_id)} 每帧 label 文件已保存到: {labels_dir}/  (共 {len(per_frame_results)} 帧)")
 
-    # 3. 轨迹统计摘要
-    if all_tracking_results:
-        summary_path = output_path / "tracking_summary.txt"
-        track_ids = set(row[1] for row in all_tracking_results)
-        with open(summary_path, 'w') as f:
-            f.write(f"总帧数: {len(image_files)}\n")
-            f.write(f"总检测记录数: {len(all_tracking_results)}\n")
-            f.write(f"唯一轨迹数 (unique track IDs): {len(track_ids)}\n")
+    # 完整处理但无轨迹时也写出计数，避免和空文件、处理失败混淆。
+    summary_path = output_path / "tracking_summary.txt"
+    track_ids = set(row[1] for row in all_tracking_results)
+    with open(summary_path, 'w', encoding='utf-8') as f:
+        f.write(f"总帧数: {len(image_files)}\n")
+        f.write(f"总检测记录数: {len(all_tracking_results)}\n")
+        f.write(f"唯一轨迹数 (unique track IDs): {len(track_ids)}\n")
+        if track_ids:
             f.write(f"Track ID 范围: {min(track_ids)} ~ {max(track_ids)}\n")
             f.write(f"(ID 已重映射为连续编号, 原始 DeepSORT 最大 ID: {max(id_remap.keys()) if id_remap else 0})\n\n")
             f.write("track_id | 出现帧数 | 首次出现帧 | 最后出现帧\n")
@@ -424,12 +419,11 @@ def run_tracking_with_colored_masks(
                 tid_rows = [r for r in all_tracking_results if r[1] == tid]
                 frames_appeared = [r[0] for r in tid_rows]
                 f.write(f"  {tid:5d}  |  {len(tid_rows):5d}   |    {min(frames_appeared):5d}    |    {max(frames_appeared):5d}\n")
-        print(f"{get_thread_prefix(task_id)} 轨迹统计摘要已保存到: {summary_path}")
+    print(f"{get_thread_prefix(task_id)} 轨迹统计摘要已保存到: {summary_path}")
 
     # ========== 生成视频 ==========
-    if len(frames) > 1:
-        video_output_path = output_path / "tracking_result.mp4"
-        generate_video_with_imageio(frames, str(video_output_path), fps)
+    video_output_path = output_path / "tracking_result.mp4"
+    generate_video_with_imageio(frames, str(video_output_path), fps)
     # 清理轨迹数据
     data_deque.clear()
 
