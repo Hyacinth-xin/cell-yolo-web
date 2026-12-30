@@ -392,5 +392,5 @@ curl http://localhost:8000/api/result/task_001
 ## 🔗 相关文档
 
 - [DEVELOPMENT.md](./DEVELOPMENT.md) - 前端开发文档
-- [软件需求分析文档](../软件需求分析文档_v1.md) - 完整需求文档
-- [QUICK-START.md](../QUICK-START.md) - 快速启动指南
+- [软件需求分析文档](../../docs/v1/软件需求分析文档_v1.md) - 完整需求文档
+- [QUICK-START.md](../../docs/QUICK-START.md) - 快速启动指南

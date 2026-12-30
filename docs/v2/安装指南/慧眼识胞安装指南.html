@@ -92,11 +92,11 @@
 <div class="slide cover">
   <div class="logo">🔬</div>
   <h1>CellTrack Web</h1>
-  <p class="ver">快速开始指南 &nbsp;|&nbsp; v1.0</p>
-  <p class="desc">细胞分割与追踪系统 — 基于 YOLOv8 + DeepSORT<br>本指南帮助你在 15 分钟内完成环境搭建并启动应用</p>
-  <p style="margin-top:40px;color:#999;font-size:13px;">
-    适用平台：Windows / macOS / Linux<br>
-    Python 3.8+ &nbsp;|&nbsp; Node.js ≥20.19 &nbsp;|&nbsp; MySQL
+  <p class="ver">开发环境安装指南</p>
+  <p class="desc">新建 MySQL 开发环境<br>Python 3.8 &nbsp;|&nbsp; Node.js ^20.19.0 或 ≥22.12.0 &nbsp;|&nbsp; MySQL</p>
+  <p style="margin-top:40px;color:#555;font-size:14px;">
+    研究人员请看<a href="../../windows.md"> Windows 单机试用说明</a>，解压发布包后双击 <code>Install.cmd</code>。<br>
+    已有 MySQL 部署请先备份，再按<a href="../P0数据保护与升级说明.md">升级说明</a>操作。
   </p>
   <div class="page-num">1</div>
 </div>
@@ -113,7 +113,7 @@
   <div class="toc-item"><span class="toc-num">第三步</span><span class="toc-text">配置环境变量 (.env 文件)</span></div>
   <div class="toc-item"><span class="toc-num">第四步</span><span class="toc-text">安装 Python 依赖</span></div>
   <div class="toc-item"><span class="toc-num">第五步</span><span class="toc-text">初始化数据库</span></div>
-  <div class="toc-item"><span class="toc-num">第六步</span><span class="toc-text">验证 ultralytics 本地库（可选）</span></div>
+  <div class="toc-item"><span class="toc-num">第六步</span><span class="toc-text">验证 Python 依赖（可选）</span></div>
   <div class="toc-item"><span class="toc-num">第七步</span><span class="toc-text">安装前端 npm 包</span></div>
   <div class="toc-item"><span class="toc-num">启动</span><span class="toc-text">启动前后端服务 + 故障排查 + 访问地址</span></div>
 
@@ -129,7 +129,7 @@
     <tr><td>二</td><td>安装 MySQL</td><td><code>brew install mysql</code> 或下载安装包</td><td>5 min</td></tr>
     <tr><td>三</td><td>配置 .env</td><td><code>cp .env.example .env</code> → 编辑密码</td><td>2 min</td></tr>
     <tr><td>四</td><td>安装 Python 包</td><td><code>pip install -r requirements.txt</code></td><td>5 min</td></tr>
-    <tr><td>五</td><td>初始化数据库</td><td><code>python init_db.py</code> → migrate → init_data</td><td>2 min</td></tr>
+    <tr><td>五</td><td>初始化数据库</td><td>在 <code>backend/</code> 执行第 9、10 页命令</td><td>2 min</td></tr>
     <tr><td>六+七</td><td>验证本地库 + 安装前端</td><td><code>npm install</code></td><td>3 min</td></tr>
   </table>
   <div class="page-num">2</div>
@@ -153,7 +153,7 @@
     <tr>
       <td><strong>Node.js</strong></td><td>前端运行环境</td>
       <td><code>node --version</code></td>
-      <td>安装 <a href="https://nodejs.org/" style="color:#2980b9;">Node.js</a>（需 ≥20.19）</td>
+      <td>安装 <a href="https://nodejs.org/" style="color:#2980b9;">Node.js</a>（^20.19.0 或 ≥22.12.0）</td>
     </tr>
     <tr>
       <td><strong>MySQL</strong></td><td>数据库</td>
@@ -180,8 +180,7 @@
   <div class="slide-title"><span class="step-num">0</span> 切换到项目根目录（重要！）</div>
 
   <div class="warn-box">
-    ⚠️ 打开终端后，<strong>默认目录是用户主目录</strong>（如 <code>C:\Users\lenovo</code> 或 <code>/Users/xxx</code>）。<br>
-    必须先 <code>cd</code> 到项目根目录，否则后续所有 <code>cd backend</code> 都会报"找不到路径"！
+    新开终端，进入包含 <code>backend/</code> 和 <code>frontend/</code> 的源码根目录。后续步骤按顺序在同一终端执行。
   </div>
 
   <h4>① 使用 cd 命令进入项目目录</h4>
@@ -191,13 +190,13 @@ cd /path/to/cell-yolo-web</pre>
   <img src="imgs/2.png" alt="cd 命令截图">
 
   <h4>② 验证是否在正确目录</h4>
-  <pre>ls      # macOS/Linux → 应输出 README.md  QUICK-START.md  web
-dir     # Windows → 应输出 README.md  QUICK-START.md  web</pre>
+  <pre>ls      # macOS/Linux
+dir     # Windows</pre>
 
   <img src="imgs/3.png" alt="ls 命令输出">
 
   <div class="info-box">
-    💡 看到 <code>README.md</code>、<code>QUICK-START.md</code> 和 <code>web</code> 文件夹，说明目录正确。
+    💡 请核对 <code>README.md</code>、<code>backend/</code>、<code>frontend/</code>、<code>libs/</code>、<code>scripts/</code> 和 <code>docs/</code>。旧版截图仅作参考。
   </div>
   <div class="page-num">4</div>
 </div>
@@ -250,10 +249,7 @@ mysql_secure_installation</pre>
     </div>
   </div>
 
-  <h4 style="margin-top:12px;">创建数据库（可选，初始化脚本会自动创建）</h4>
-  <pre>mysql -u root -p
-CREATE DATABASE cell_tracking CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-EXIT;</pre>
+  <p>第五步通过脚本创建新数据库。使用已有数据库时，请先备份并查看<a href="../P0数据保护与升级说明.md">升级说明</a>。</p>
 
   <div class="info-box">
     💡 <strong>验证 MySQL 是否启动成功：</strong><br>
@@ -270,25 +266,21 @@ EXIT;</pre>
 <div class="slide">
   <div class="slide-title"><span class="step-num">3</span> 配置环境变量 (.env 文件)</div>
 
-  <p>在 <code>backend</code> 目录下创建 <code>.env</code> 文件：</p>
+  <p>从项目根目录进入 <code>backend/</code>。仅在没有 <code>.env</code> 时，复制 <code>.env.example</code> 为 <code>.env</code>。</p>
   <pre>cd backend
-cp .env.example .env    # macOS/Linux
-# Windows：手动复制 .env.example 并重命名为 .env</pre>
+# macOS/Linux
+cp -n .env.example .env
+# Windows PowerShell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }</pre>
 
   <img src="imgs/5.png" alt=".env 文件位置">
 
-  <p>编辑 <code>.env</code>，填入以下内容（<strong>替换密码和 API 密钥</strong>）：</p>
-  <pre>SECRET_KEY=django-insecure-changeme-in-production
-DEBUG=True
-
-DB_HOST=localhost
+  <p>编辑 <code>backend/.env</code>，将数据库账号和密码换成本机配置。AI 对话密钥可选。</p>
+  <pre>DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
-DB_PASSWORD=<span class="highlight">your_password</span>        ← 替换为你的 MySQL 密码
-DB_NAME=cell_tracking
-
-DEEPSEEK_API_KEY=<span class="highlight">your_deepseek_api_key</span>  ← 替换为你的 API 密钥
-DEEPSEEK_API_BASE=https://api.deepseek.com/v1</pre>
+DB_PASSWORD=<span class="highlight">your_password</span>
+DB_NAME=cell_tracking</pre>
 
   <div class="warn-box">
     ⚠️ <strong>Windows 注意：</strong>在记事本中保存时选择"所有文件"类型，避免保存为 <code>.env.txt</code>。<br>
@@ -304,23 +296,23 @@ DEEPSEEK_API_BASE=https://api.deepseek.com/v1</pre>
   <div class="slide-title"><span class="step-num">4</span> 安装 Python 依赖</div>
 
   <p>确保在 <code>backend</code> 目录下，且已激活 conda 环境：</p>
-  <pre>pip install -r requirements.txt</pre>
+  <pre>python -m pip install -r requirements.txt</pre>
 
   <h4>主要依赖一览</h4>
   <table>
     <tr><th>类别</th><th>包名</th><th>版本</th><th>说明</th></tr>
     <tr><td>Web 框架</td><td>Django</td><td>4.2.28</td><td>后端框架</td></tr>
     <tr><td>REST API</td><td>djangorestframework</td><td>3.15.2</td><td>API 接口</td></tr>
-    <tr><td>WebSocket</td><td>channels</td><td>4.2.2</td><td>实时进度推送</td></tr>
+    <tr><td>WebSocket</td><td>channels</td><td>4.2.2</td><td>WebSocket 支持</td></tr>
     <tr><td>视频处理</td><td>opencv-python</td><td>4.13.0</td><td>视频读写</td></tr>
     <tr><td>深度学习</td><td>torch / torchvision</td><td>2.4.1</td><td>神经网络推理</td></tr>
-    <tr><td>YOLO</td><td>ultralytics</td><td>8.4.21</td><td>本地库，无需 pip</td></tr>
+    <tr><td>YOLO</td><td>ultralytics</td><td>8.4.21</td><td>按依赖清单安装</td></tr>
     <tr><td>追踪</td><td>deep-sort-realtime</td><td>1.3.2</td><td>多目标跟踪</td></tr>
     <tr><td>数据处理</td><td>numpy / pandas / scipy</td><td>1.24 / 2.0 / 1.10</td><td>数据分析</td></tr>
   </table>
 
   <div class="info-box">
-    💡 ultralytics 已作为本地库放在 <code>web/libs/ultralytics</code>，通过 <code>settings.py</code> 中的 <code>sys.path</code> 自动配置，无需额外安装。
+    💡 项目根目录中的 <code>libs/ultralytics/</code> 包含本地源码和 DeepSORT 组件，请保留它与 <code>backend/</code> 的相对位置。
   </div>
   <div class="page-num">8</div>
 </div>
@@ -331,19 +323,15 @@ DEEPSEEK_API_BASE=https://api.deepseek.com/v1</pre>
 <div class="slide">
   <div class="slide-title"><span class="step-num">5</span> 初始化数据库 — 创建数据库 &amp; Django 迁移</div>
 
+  <p>仅适用于新建开发环境。保持在 <code>backend/</code>，检查 <code>.env</code> 中的数据库名称和连接信息。这里的 <code>scripts/</code> 指 <code>backend/scripts/</code>。</p>
   <h4>① 创建数据库</h4>
-  <pre>cd scripts
-python init_db.py</pre>
-  <p style="font-size:13px;">成功输出：<code>✓ 数据库 'cell_tracking' 创建成功或已存在</code></p>
+  <pre>python scripts/init_db.py --create-only</pre>
 
-  <h4>② 执行 Django 迁移（创建表结构）</h4>
-  <pre>cd ../backend
-python manage.py migrate</pre>
+  <h4>② 执行 Django 迁移，创建表结构</h4>
+  <pre>python manage.py migrate</pre>
 
   <div class="warn-box">
-    ⚠️ <strong>如果报错：</strong>通常是 MySQL 服务未启动或 <code>.env</code> 中密码错误。<br>
-    检查方法：① MySQL 服务是否运行 &nbsp; ② <code>.env</code> 中 <code>DB_PASSWORD</code> 是否正确<br>
-    <strong>这一步报错是正常情况</strong>，后续会进行补齐，不要慌张。
+    命令报错时请先检查 MySQL 服务、数据库权限和 <code>backend/.env</code>。确认迁移成功再继续。已有数据库请先备份，参阅<a href="../P0数据保护与升级说明.md">升级说明</a>。
   </div>
 
   <div class="page-num">9</div>
@@ -355,26 +343,18 @@ python manage.py migrate</pre>
 <div class="slide">
   <div class="slide-title"><span class="step-num">5</span> 初始化数据库 — 初始化数据</div>
 
-  <h4>③ 运行数据初始化脚本</h4>
-  <pre>cd ../scripts
-python init_data.py</pre>
+  <h4>③ 在 <code>backend/</code> 运行数据初始化脚本</h4>
+  <pre>python scripts/init_data.py</pre>
 
-  <p>脚本会自动完成：</p>
   <table>
-    <tr><th style="width:6%">步骤</th><th style="width:22%">做什么</th><th>说明</th></tr>
-    <tr><td>1</td><td>检查数据库表结构</td><td>检查 users / tasks / videos 等表的字段是否完整，自动修复缺失字段</td></tr>
-    <tr><td>2</td><td>创建 root 用户</td><td>用户名 <code>root</code>，密码 <code>password</code></td></tr>
-    <tr><td>3</td><td>导入默认模型</td><td>在 models 表中创建初始模型记录</td></tr>
+    <tr><th>项目</th><th>说明</th></tr>
+    <tr><td>检查表结构</td><td>脚本会检查 users、tasks、videos 等表的字段。</td></tr>
+    <tr><td>创建应用账号</td><td>本地开发初始账号为 <code>root</code>，密码为 <code>password</code>。Django 管理后台另需管理员账号。</td></tr>
+    <tr><td>模型</td><td>初始化不会添加模型。需要时在资源管理页上传。</td></tr>
   </table>
 
-  <p>成功后关键输出：</p>
-  <pre>✓ root 用户创建成功 (ID: 1)
-  用户名: root    密码: password
-✓ 导入 model 创建成功
-✓ 初始化完成！</pre>
-
   <div class="info-box">
-    💡 <strong>初始账户：</strong><code>root</code> / <code>password</code> — 可用于登录系统和 Django 管理后台。
+    Windows 单机版请在首次启动后注册本地账号。详见<a href="../../windows.md">单机试用说明</a>。
   </div>
   <div class="page-num">10</div>
 </div>
@@ -385,15 +365,14 @@ python init_data.py</pre>
 <div class="slide">
   <div class="slide-title"><span class="step-num">6</span> 验证本地库（可选） &nbsp;+&nbsp; <span class="step-num">7</span> 安装前端 npm 包</div>
 
-  <h4>第六步：验证 YOLO 和 DeepSORT 导入</h4>
-  <pre>python -c "import ultralytics; print(f'ultralytics: {ultralytics.__version__}')"
-python -c "from ultralytics import YOLO; print('✓ YOLO OK')"
-python -c "from deep_sort_realtime.deepsort_tracker import DeepSort; print('✓ DeepSORT OK')"</pre>
+  <h4>第六步（可选）在 <code>backend/</code> 验证依赖</h4>
+  <pre>python -m pip check
+python api/services/convert_results.py --help</pre>
   <div class="info-box" style="font-size:12px;">
     💡 导入失败？确认已 <code>conda activate cell-yolo</code>。VSCode 用户：<code>Cmd+Shift+P</code> → Reload Window。
   </div>
 
-  <h4>第七步：安装前端 npm 包</h4>
+  <h4>第七步 从 <code>backend/</code> 切换到 <code>frontend/</code> 安装依赖</h4>
   <pre>cd ../frontend
 npm install</pre>
 
@@ -417,7 +396,7 @@ npm install</pre>
 <div class="slide">
   <div class="slide-title">▶️ 启动前后端服务</div>
 
-  <p>在 <code>web</code> 目录下，<strong>打开两个终端</strong>：</p>
+  <p>在项目根目录新开两个终端，分别启动后端和前端。</p>
 
   <table>
     <tr><th style="width:50%">终端 1 — 后端</th><th style="width:50%">终端 2 — 前端</th></tr>
@@ -447,27 +426,15 @@ npm run dev</pre>
   <div class="slide-title">⚠️ 启动故障排查</div>
 
   <div class="warn-box" style="font-size:14px;">
-    <strong>偶尔启动失败属于正常现象！</strong>大多数情况重启即可解决。
+    如果前端显示 <code>Request failed with status code 500</code>，请先查看后端终端的报错，核对数据库连接和迁移状态。
   </div>
 
-  <p>如果前端页面显示 <code>Request failed with status code 500</code> 或类似错误：</p>
-
-  <h4>📋 重启四步法</h4>
-  <table>
-    <tr><td style="width:36px;text-align:center;font-weight:700;">①</td><td>在终端 1 中按 <code>Ctrl+C</code> 停止后端</td></tr>
-    <tr><td style="text-align:center;font-weight:700;">②</td><td>在终端 2 中按 <code>Ctrl+C</code> 停止前端</td></tr>
-    <tr><td style="text-align:center;font-weight:700;">③</td><td><strong>先</strong>启动后端（<code>python manage.py runserver</code>）→ <strong>再</strong>启动前端（<code>npm run dev</code>）</td></tr>
-    <tr><td style="text-align:center;font-weight:700;">④</td><td>刷新浏览器页面（<code>F5</code>）</td></tr>
-  </table>
-
-  <div class="info-box" style="margin-top:10px;">
-    💡 <strong>大部分情况下重启即可恢复正常，无需重新安装或修改任何配置。</strong>
-  </div>
+  <p>后端命令应在 <code>backend/</code> 执行，前端命令应在 <code>frontend/</code> 执行。修复问题后按上一页的步骤重新启动相应服务。</p>
 
   <h4>其他常见问题速查</h4>
   <table>
     <tr><th style="width:28%">错误现象</th><th style="width:28%">可能原因</th><th>检查方法</th></tr>
-    <tr><td>"找不到路径/文件"</td><td>终端不在项目根目录</td><td><code>pwd</code> (macOS) 或 <code>cd</code> (Win) 查看当前路径</td></tr>
+    <tr><td>"找不到路径/文件"</td><td>终端不在项目根目录</td><td><code>pwd</code> 或 PowerShell <code>Get-Location</code> 查看当前路径</td></tr>
     <tr><td>"conda: command not found"</td><td>conda 未安装/未配置 PATH</td><td>重新打开 Anaconda Prompt</td></tr>
     <tr><td>"npm: command not found"</td><td>Node.js 未安装</td><td><code>node --version</code> 检查</td></tr>
     <tr><td>数据库连接失败</td><td>MySQL 服务未启动</td><td>检查服务管理器 / <code>brew services list</code></td></tr>
@@ -488,7 +455,7 @@ npm run dev</pre>
     <tr><th style="width:22%">服务</th><th style="width:34%">地址</th><th>说明</th></tr>
     <tr><td><strong>前端应用</strong></td><td><code>http://localhost:5173</code></td><td>用户界面</td></tr>
     <tr><td><strong>后端 API</strong></td><td><code>http://localhost:8000/api/test/</code></td><td>API 测试端点</td></tr>
-    <tr><td><strong>Django 后台</strong></td><td><code>http://localhost:8000/admin/</code></td><td>管理后台（root / password）</td></tr>
+    <tr><td><strong>Django 后台</strong></td><td><code>http://localhost:8000/admin/</code></td><td>需 Django 管理员账号</td></tr>
   </table>
 
   <h4>主要 API 接口</h4>
@@ -500,7 +467,7 @@ npm run dev</pre>
     <tr><td>GET</td><td><code>/api/status/:task_id/</code></td><td>查询任务状态</td></tr>
     <tr><td>GET</td><td><code>/api/result/:task_id/</code></td><td>获取处理结果</td></tr>
     <tr><td>GET</td><td><code>/api/video/:task_id/</code></td><td>获取标注视频</td></tr>
-    <tr><td>WS</td><td><code>/ws/task/:task_id/</code></td><td>WebSocket 实时进度</td></tr>
+    <tr><td>GET / POST</td><td><code>/api/storage/</code></td><td>存储管理与回收站</td></tr>
   </table>
 
   <img src="imgs/7.png" alt="前端首页截图">
@@ -521,12 +488,12 @@ npm run dev</pre>
   </p>
 
   <div style="margin-top:40px;text-align:left;margin-left:2cm;font-size:14px;line-height:2;">
-    <p>📌 <strong>快速链接：</strong></p>
-    <p>&nbsp;&nbsp;• 登录账号：<code>root</code> / <code>password</code></p>
-    <p>&nbsp;&nbsp;• 项目 README：<code>README.md</code></p>
-    <p>&nbsp;&nbsp;• 技术笔记：<code>docs/v2/</code></p>
-    <p>&nbsp;&nbsp;• 改进路线：<code>docs/v2/改进方向与技术路线.md</code></p>
-    <p>&nbsp;&nbsp;• 算法答辩准备：<code>docs/v2/具体要求.md</code></p>
+    <p>📌 <strong>相关文档</strong></p>
+    <p>&nbsp;&nbsp;• <a href="../../../README.md">项目首页</a> · <a href="../../QUICK-START.md">开发环境配置</a></p>
+    <p>&nbsp;&nbsp;• <a href="../../windows.md">Windows 单机试用说明</a></p>
+    <p>&nbsp;&nbsp;• <a href="../P0数据保护与升级说明.md">数据保护与升级说明</a></p>
+    <p>&nbsp;&nbsp;• <a href="../改进方向与技术路线.md">改进方向与技术路线</a></p>
+    <p>&nbsp;&nbsp;• <a href="../赛前准备.md">赛前准备</a></p>
   </div>
 
   <p style="margin-top:36px;color:#999;font-size:12px;">🧪 CellTrack Web — 让细胞追踪触手可及</p>

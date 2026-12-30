@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>慧眼识胞 · 手工测试清单</title>
+<style>
+:root{--ink:#112f3d;--muted:#486475;--teal:#00776a;--line:#d8e3e5;--danger:#a53c24}
+*{box-sizing:border-box} body{margin:0;background:#f2f6f6;color:var(--ink);font:15px/1.66 "Microsoft YaHei",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:32px 24px 80px}header{border-top:4px solid var(--teal)}
+h1{font-size:32px;letter-spacing:.04em;line-height:1.35;margin:6px 0 14px}p{margin:6px 0}small,.brand{letter-spacing:.12em;color:var(--teal);font-weight:700}
+.brand{font-size:13px;margin:18px 0 8px}.intro{max-width:860px}.muted,small{font-size:13px;color:var(--muted)}
+strong{font-weight:600}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #aabfc4;background:white;border-radius:6px;padding:7px 12px}
+button,select{cursor:pointer;font-size:14px}button:hover{border-color:var(--teal)}button.primary{background:var(--teal);color:white;border-color:transparent}
+#tools,nav,.metadata,.heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.metadata{margin:18px 0}.metadata label{flex:1 1 29%;min-width:225px;font-size:13px;color:var(--muted)}.metadata input{width:100%;margin-top:4px}
+nav{font-size:14px;margin:21px 0;gap:8px 20px}a{color:var(--teal);text-underline-offset:4px}
+#tools{position:sticky;top:0;z-index:1;background:#fff;padding:14px 16px;border:1px solid var(--line);box-shadow:0 3px 15px #1737490a;border-radius:10px}
+#stats{margin-right:auto;font-size:14px}progress{width:100%;height:7px;accent-color:var(--teal)}
+section{margin-top:36px;scroll-margin-top:134px}h2{font-size:21px;margin:0;line-height:1.4}h2 span{color:var(--teal);font:600 15px monospace;padding-right:14px}
+.hint{color:var(--muted);margin:8px 0 14px}.warning{padding:10px 14px;background:#fff3df;border-left:3px solid #d89332;color:#75411c}
+article{background:white;padding:18px 20px;border:1px solid var(--line);border-bottom:0}
+article:first-of-type{border-radius:10px 10px 0 0}article:last-of-type{border-bottom:1px solid var(--line);border-radius:0 0 10px 10px}
+.heading strong{font-size:16px;margin-right:auto}.id{font:600 13px monospace;color:var(--muted)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;margin-top:7px}
+.steps p{overflow-wrap:anywhere}.steps b{display:block;color:var(--teal);font-size:12px;letter-spacing:.09em;margin-bottom:2px}
+.steps p:first-child b{color:var(--muted)}article[data-state="通过"] select{color:#006756;background:#e1f6ef}
+article[data-state="异常"]{box-shadow:inset 4px 0 var(--danger)}article[data-state="异常"] select{color:var(--danger);background:#fff2ea}
+summary{font-size:13px;color:var(--muted);cursor:pointer}details{margin-top:8px}textarea{width:100%;resize:vertical;margin:6px 0 0;font-size:14px}article[hidden]{display:none}
+.print-note{display:none}footer{margin-top:34px;font-size:13px;color:var(--muted)}
+@media(max-width:680px){main{padding:18px 12px}.steps{grid-template-columns:1fr;gap:2px}article{padding:14px}#stats{width:100%}#tools{padding:10px}section{scroll-margin-top:174px}.heading strong{font-size:15px;flex:1}h1{font-size:26px}}
+@media print{body{background:white;font-size:11pt}main{padding:0}nav,#tools,summary,footer,textarea{display:none}
+article{break-inside:avoid;padding:8px 12px}article[hidden],section[hidden]{display:block}section{margin-top:18px}h2,.hint{break-after:avoid}
+.print-note{display:block;white-space:pre-wrap;overflow-wrap:anywhere}select{appearance:none}details{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="brand">CELLTRACK　/　WINDOWS 单机试用</p>
+<h1>慧眼识胞 · 手工测试清单</h1>
+<div class="intro">
+<p><strong>真实视频按 01 至 04 组测试。</strong>先跑脱敏短片，核对动态标注和导出，再复测完整视频。记录异常时写清任务代号、帧号、复现步骤和实际表现。无条件验证的项目请选「跳过」。</p>
+<p>05 至 09 组用于合成样本、兼容性与协作复查。<strong>精简、清空、归档只用另一个账号的合成副本。</strong>软件安装包与任务 ZIP 分开使用。</p>
+</div>
+<div class="metadata">
+<label>测试日期<input id="date" type="date"></label>
+<label>安装包版本或文件名<input id="version" placeholder="填写安装包文件名"></label>
+<label>系统和浏览器版本<input id="browser" placeholder="例如 Windows 11 / Edge 159"></label>
+<label>样本代号与原片信息<input id="sample" placeholder="S01 · 编码 / 分辨率 / fps / 帧数"></label>
+<label>权重版本与任务设置<input id="model" placeholder="权重代号 / 阈值 / 分辨率 / 输出 fps"></label>
+<label>测试环境与资源消耗<input id="machine" placeholder="CPU / GPU / 耗时 / 空间变化"></label>
+</div>
+<p id="save" class="muted"></p>
+</header>
+<nav aria-label="分组"></nav>
+<div id="tools">
+<strong id="stats" aria-live="polite"></strong>
+<select id="filter" aria-label="筛选测试项"><option value="">全部项目</option><option>未测</option><option>异常</option><option>通过</option><option>跳过</option></select>
+<button id="print">打印</button><button class="primary" id="export">导出测试记录</button>
+<progress aria-label="测试记录进度"></progress>
+</div>
+<div id="tasks"></div>
+<footer>清单记录只保存在当前浏览器本地。导出后请自行检查备注，避免附上密码、密钥或未经授权的研究数据。<button id="clear">清空本页记录</button></footer>
+<noscript>请使用允许本地 JavaScript 的浏览器打开此清单。</noscript>
+</main>
+<script>
+const groups = [
+  [
+    "安装与登录",
+    "首次安装需联网。升级前等任务结束，记录旧任务数量，停服并备份 data 及所有自选目录，沿用原安装路径。Windows 单机版与 MySQL 版账号独立。",
+    [
+      [
+        "解压并安装",
+        "把 CellTrack-Windows-x64-日期时间.zip 全部提取到带中文和空格的路径，例如 D:\\软件 测试。双击 Install.cmd，首次安装保持联网。",
+        "窗口依次完成四步检查，显示「慧眼识胞已启动」和本机地址。浏览器打开登录页，无需手动配置 Python、MySQL 或 Node.js。"
+      ],
+      [
+        "找回网页",
+        "关闭浏览器标签页，保留服务窗口。把窗口显示的地址粘贴到 Edge 地址栏。",
+        "登录页可以重新打开。通常为 http://127.0.0.1:8765/，若端口已占用，使用窗口中的实际地址。"
+      ],
+      [
+        "建立独立测试账号",
+        "注册一个新的测试账号，使用默认存储路径。若已自动登录请先退出。先用错误密码登录，再用正确密码登录。",
+        "错误密码被拒绝，正确密码可以进入主页。历史记录和回收站里没有其他账号的任务。"
+      ],
+      [
+        "重复启动",
+        "留着第一个服务窗口，再双击桌面 CellTrack 或安装目录的 Start.cmd。",
+        "第二次启动提示已有程序运行。关掉第二个窗口后，第一个网页仍可正常使用。"
+      ]
+    ]
+  ],
+  [
+    "真实视频与新建任务",
+    "R02 · TC02　用专用测试账号和脱敏副本。先跑短片确认完整流程，再用完整视频复测。没有模型可先跳到第 05 组。",
+    [
+      [
+        "记录原片基准",
+        "在本机记录样本代号、容器与编码、分辨率、原始帧率、总帧数和时长。挑出首帧、中段、密集或交叉处、末帧，记下可辨认的画面特征。",
+        "能按帧号独立复查。可变帧率或未知参数如实标注，不用时长乘帧率推算精确帧数。"
+      ],
+      [
+        "逐项检查新版侧栏",
+        "从首页依次进资源管理、导入任务、科研项目、存储管理与回收站，再回新建任务。收起侧栏、缩窄窗口、切换深浅主题后重复。",
+        "各入口显示对应内容，保留同一套导航和当前项高亮。无旧版四色菜单、空白页或被遮挡的操作。"
+      ],
+      [
+        "上传测试资源",
+        "在资源管理分别选择视频副本和来源可信的 .pt 分割权重，确认上传。刷新后核对名称、大小和视频信息。",
+        "两个资源均出现在各自列表且新建任务可选。若失败，记录具体报错和文件类型，先不提交。"
+      ],
+      [
+        "个人分析与参数",
+        "从侧栏新建任务，选刚上传的视频和模型，不关联项目。记录任务名、置信度、分辨率、输出帧率等实际设置及开始时间，提交一次。",
+        "无需先启用实验室或创建项目。只新增一个任务，资源选择对应本次样本。输出帧率与采集帧率分别记录。"
+      ],
+      [
+        "等待处理并刷新",
+        "切换页面再从近期分析或历史返回，刷新一次。记录任务编号、最终状态、用时和磁盘变化。若出错保留脱敏报错。",
+        "进行中的任务可找回，刷新不会重复提交。成功后能打开结果。失败有原因，不能把失败当成零轨迹或填成通过。"
+      ],
+      [
+        "短片通过后复测完整视频",
+        "完成第 03、04 组后，用同一模型与设置提交完整视频。再查首、中、尾帧和导出，长片另记用时、剩余空间和异常发生帧。",
+        "长片可处理至末尾，刷新后可找回，未覆盖短片结果。若原片本身就是短片，可跳过并备注。"
+      ]
+    ]
+  ],
+  [
+    "动态标注与同帧核对",
+    "先暂停，等画面载入完成。至少选一个稀疏帧和一个密集帧，各记录帧号与轨迹编号。遇到缺少短轨迹的样本，相关项可跳过。",
+    [
+      [
+        "帧号与快速定位",
+        "打开结果，检查默认 0.5×。逐帧前后移动，输入 1、中间帧、末帧，再快速跳到三个不同帧号。",
+        "首尾不越界。停稳后画面特征、轨迹框、帧统计都对应最后一次定位。慢加载可以延迟，不应错帧。"
+      ],
+      [
+        "双屏与原算法画面",
+        "在同一帧切换原始影像、算法画面、动态标注，再用双屏对照切换左侧参考画面。前进一帧，再后退。",
+        "两侧样本位置和运动时刻一致。原片无新增标注，算法画面保留固定标注，右侧图层可以独立调整。框的样式和数量允许因筛选不同而有差异。"
+      ],
+      [
+        "全部轨迹与短轨迹",
+        "点「跳到最密集帧」，取消聚焦。依次看全部轨迹、纳入分析、短轨迹。若有短轨迹，在数据质量中跳到集中帧再核对。",
+        "原始轨迹完整的新任务，同帧全部数等于纳入数加排除数。纳入至少需 3 次观测，无须连续。切换显示范围不改变帧统计或导出结果。"
+      ],
+      [
+        "图层、缩放与聚焦",
+        "切换检测框和中心点，分别开关编号和运动轨迹，拖动轨迹长度。滚轮缩放、平移、点击细胞聚焦，再取消并重置。",
+        "放大后标注与影像仍贴合，聚焦编号可辨，重置后可看全图。改变轨迹显示长度不改变分析筛选门槛。"
+      ],
+      [
+        "标记与播放",
+        "标记两帧，通过下拉框来回定位。试播、暂停、变速、全屏和退出。观察连续运动片段有无回跳。",
+        "标记在当前工作台可定位，重新打开后不要求保留。顺序正常，读取慢时允许降速。"
+      ],
+      [
+        "人工复核模型表现",
+        "在稀疏、密集、交叉或出入视野的片段各跟踪一个目标数帧。用备注分开记录漏检、重复框、编号切换和标注错位。",
+        "若算法画面也有同样偏差，单列为待核查的模型表现。若仅动态图层偏移，附帧号和缩放比例。轨迹数和保留率均不能代表识别准确率。"
+      ],
+      [
+        "原视频对比与 Edge",
+        "在「原视频对比」分别播放、暂停、拖动原片和算法视频，再试同时播放和回到开头。切至「逐帧分析」输入同一目标帧。",
+        "默认 0.5×，分别记录两路播放、拖动及按帧读取能否成功。原生播放不要求持续同步。若黑屏，另用一种浏览器复查，原失败项仍记异常。"
+      ]
+    ]
+  ],
+  [
+    "统计、导出与历史任务",
+    "R02、N01、N03 · TC02、TC13、TC15　对照同一任务和同一轨迹。只使用有权保留的本地测试目录，任务包可能含原始影像。",
+    [
+      [
+        "质量摘要与细胞详情",
+        "打开数据质量并导出质量摘要。挑一条纳入轨迹，在细胞详情核对出现帧、中心位置和位移，记录编号与单位。",
+        "整项去重轨迹数与逐帧观测数分开。当前帧统计只计纳入轨迹，平均帧间位移只比较相邻帧均有观测的编号。"
+      ],
+      [
+        "图表与任务切换",
+        "在图表绘制中选内置图表，查看所选轨迹，再切到另一任务并返回。若有两条兼容任务，另试任务对比。",
+        "图表能显示或明确告知数据不足。任务名、帧图和数据不串用。对比显示所选的两条记录。"
+      ],
+      [
+        "导出四类结果",
+        "在「导出数据」依次取 CSV、JSON、视频、完整数据包。检查能否打开，对照总帧数、纳入轨迹和一条轨迹的多行明细。",
+        "JSON 与结果页计数一致，CSV 的编号、帧序和单位可对应。下载视频保留固定算法标注，无动态图层开关或临时标记。"
+      ],
+      [
+        "复导任务包",
+        "将刚导出的完整 ZIP 直接导入同一测试账号，给副本起不同名称。复查首、中、尾帧和选定轨迹。",
+        "新旧编号不同，帧数、标注位置、纳入数和样本明细一致，原任务仍可打开。"
+      ],
+      [
+        "历史任务兼容",
+        "有备份时，在升级后的测试实例打开旧任务，或导入旧任务包。核对旧名称、帧数、视频、已有结果及导出。",
+        "旧任务保持可读，缺原始轨迹时仅显示已存数据，旧口径预览不覆盖原结果。导入副本只验证包兼容，不能替代原库升级测试。"
+      ],
+      [
+        "重启后再核对",
+        "所有任务结束后退出账号，在服务窗口按 Ctrl+C 停止。用安装目录的 Start.cmd 重启、登录并打开原任务与副本。",
+        "本次窗口地址可访问，原任务、副本和两份资源仍能找到。再次打开首尾帧、细胞详情和导出均可使用。"
+      ]
+    ]
+  ],
+  [
+    "合成样本播放",
+    "选做 · 无需模型或 GPU。解压 CellTrack-QA-60f.zip 一次，使用其中的 CellTrack-Demo-60f.zip，不要再解压任务包。",
+    [
+      [
+        "导入任务 A",
+        "在专用合成账号的侧栏点「导入任务」，选 CellTrack-Demo-60f.zip，点「开始导入」。打开历史中的「匀速方块 · 60 帧合成测试」，重命名为「测试 A」。",
+        "历史中出现一个已完成任务。视频共 60 帧、6 秒，保留轨迹与原始轨迹均为 1。刷新并重新选择任务后名称仍在。"
+      ],
+      [
+        "对照两路画面",
+        "在「原视频对比」中等两路都加载，点击「同时播放」，中途点击「同时暂停」，再点击「回到开始并暂停」。",
+        "原片标有 ORIGINAL，标注片标有 TRACKED 和 ID 1。两路都能启动、暂停、回到开头。记录是否有黑屏、卡住或明显错位。"
+      ],
+      [
+        "观察默认半速",
+        "回到开始，确认显示「播放速度 0.5×（默认）」。从头同时播放到结束，用秒表估时。",
+        "约 12 秒播完，方块从左下向右上运动。标签与播放速度相符。"
+      ],
+      [
+        "切换倍率与布局",
+        "每次回到开头后选择 1×、2×、0.25× 并计时。试试「分行显示」和「并排显示」。",
+        "分别约 6、3、24 秒，两路都按设置变速。切换布局后两路可见，功能栏仍可用。"
+      ],
+      [
+        "检查 Edge 拖动",
+        "暂停后在单路原生进度条拖到约 3 秒，原片和标注片分别试。再点「回到开始并暂停」。",
+        "两路都能定位和继续播放。单独拖一条时另一条不要求跟随。若失败，在备注分别写原片、标注片的表现和浏览器版本。"
+      ]
+    ]
+  ],
+  [
+    "合成样本数值核对",
+    "这一组用于检查帧号和数据对应关系。逐帧按钮位于独立页签内。",
+    [
+      [
+        "核对首尾和中间帧",
+        "进入「逐帧分析」，按「第一帧」后点「下一帧」「上一帧」，再直接输入 30、31 和 60。",
+        "图中 FRAME 与输入框一致。第 1 帧中心为 (158, 435)，第 30 帧为 (506, 290)，第 60 帧为 (866, 140)。首尾不会越界。"
+      ],
+      [
+        "连续切换检查错帧",
+        "快速输入 5、42、18，或连续点前后帧，停在 18 后等图片加载完。",
+        "最终图片显示 18 / 60，方块中心是 (362, 350)。若文字、画面或数据不一致，请截图记下操作顺序。"
+      ],
+      [
+        "核对轨迹指标",
+        "在「细胞详情」打开 ID 1，查看出现帧、平均速度、移动距离和外接框面积。",
+        "共 60 帧。平均速度 13 px/frame，移动距离 767 px，外接框面积 4096 px²。置信度为空或显示不可用，不能显示为 100%。"
+      ],
+      [
+        "核对导出文件",
+        "点「导出 CSV」「导出 JSON」「下载视频」「导出数据包」。保留完整 ZIP，后面只精简副本。",
+        "CSV 有 60 行明细，不含表头。第 1 帧速度为 0，后续各帧为 13，单位 px/frame。JSON 中 total_frames 为 60、cell_count 为 1。下载视频可播放。"
+      ],
+      [
+        "重新导入完整包",
+        "导入上一步导出的 ZIP，将新任务改名为「测试 B」。切换 A 和 B，并在新任务打开原视频对比。",
+        "两个任务可以独立打开，结果一致，任务 ID 不同。新打开的任务回到默认 0.5×。原视频没有被覆盖。"
+      ]
+    ]
+  ],
+  [
+    "副本清理与恢复",
+    "仅在单独的合成测试账号做第 07 组。先按第 05、06 组建立合成 A 和 B，保留完整 ZIP。发现任何真实任务请停止。",
+    [
+      [
+        "检查空间统计",
+        "进入「存储管理与回收站」，记录视频、任务、回收站和可精简的大小。",
+        "可精简的中间文件包含在任务占用中。默认「永不自动清理」。两个任务引用同一原片时，视频只计一份。"
+      ],
+      [
+        "移除与恢复",
+        "从历史移除 B，先取消，再确认移除。进入回收站检查 B 并点击恢复。",
+        "取消时任务不变。确认后 B 从历史转入回收站，没有直接释放文件空间。恢复后可以查看原来的结果、帧和明细。"
+      ],
+      [
+        "检查精简与取消",
+        "打开「精简任务」，只对 B 先取消，再确认精简。等待完成。",
+        "取消时占用不变。确认后本样例约减少 7.5 MiB。B 不再重复提供精简，A 保留原有帧。"
+      ],
+      [
+        "精简后再分享",
+        "查看 B 的第 1、30、60 帧，下载 CSV、JSON，并导出 B 的数据包。在同一新版软件中导入并命名「测试 C」。",
+        "B 和 C 的帧号与轨迹数值正确。精简 ZIP 明显更小。原视频、标注视频、CSV、JSON 仍可使用。"
+      ],
+      [
+        "确认永久删除范围",
+        "只把 C 移入回收站，先取消永久删除，再确认。不要在真实账号测试。",
+        "取消后 C 仍可恢复。确认后 C 消失，A 和 B 仍能播放共用的原视频、查看结果。"
+      ],
+      [
+        "清空与保留期",
+        "再导入一个临时合成副本并移入回收站。确认只有它后，先取消清空再确认。试选 30 天、7 天，刷新检查，最后改回永不。",
+        "取消清空不删除任何内容。确认仅清理列出的任务。新移入的任务不会提前过期。切换后策略能保存，不用修改系统时钟。"
+      ],
+      [
+        "退出并重启",
+        "等所有任务完成，退出账号，在服务窗口按 Ctrl+C。双击桌面 CellTrack 或安装目录中的 Start.cmd，重新登录。",
+        "能从服务窗口地址重新进入。A、B、各自精简状态和保留期设置不变，C 不会回来。"
+      ]
+    ]
+  ],
+  [
+    "补充测试",
+    "按条件选做。同名、排队和坏包用测试副本。重装与保留期测试仅限隔离的合成测试环境。",
+    [
+      [
+        "重现过去的 Edge 问题",
+        "取一份以前异常视频的副本。先试系统播放，再在应用里分别检查原视频、标注视频、拖动、逐帧分析。用另一个浏览器交叉核对。",
+        "逐项记录成功或失败。若测试视频正常而该文件异常，记录扩展名、编码、浏览器版本和出错时间。不要仅凭扩展名判断原因。"
+      ],
+      [
+        "同名文件保护",
+        "在资源管理中上传测试原片的相同副本，再尝试上传另一段内容不同但文件名相同的测试视频。",
+        "相同内容应复用或提示已存在。内容冲突应被拒绝，原任务的视频仍是原来的内容。"
+      ],
+      [
+        "真实模型与排队",
+        "用可信模型和短视频副本提交两个不同任务，在处理中刷新历史，并尝试移除运行中的任务或被引用的资源。",
+        "等待和处理中能区分。运行中的任务及在用资源不会被移除。完成后才显示结果。若失败应显示原因，不能把失败包装成零轨迹。"
+      ],
+      [
+        "坏包保护",
+        "新建一个只含普通文本文件的 ZIP，尝试当作任务导入。不要损坏或修改已有包。",
+        "明确提示导入失败，没有新建虚假的已完成任务。已有任务、原片和导出仍可打开。"
+      ],
+      [
+        "同版本重装",
+        "在隔离的测试电脑上停止服务，先备份 data 和自选目录，再从同一发布 ZIP 运行 Install.cmd，沿用原安装位置。",
+        "原账号、A、B 和设置保留。升级若涉及数据库迁移，原库会先备份，同版本重复运行不应反复生成备份。"
+      ],
+      [
+        "到期后的自动清理",
+        "仅在专用测试账号把临时副本移入回收站，启用 7 天。满 7 天后再启动或进入存储页。",
+        "仅已到期且能核对归属的副本被清理，未到期任务与原视频保留。未等满 7 天前请保留为未测。"
+      ]
+    ]
+  ],
+  [
+    "科研项目与实验室开关",
+    "在同一个临时实例用两个独立浏览器配置登录甲和乙，使用新导入的合成任务。先核对管理员权限。仅归档临时项目，归档会永久锁定内容。",
+    [
+      [
+        "个人分析与项目切换",
+        "甲建项目和分组，点击项目内的「新建分析」，填写样本编号，再点侧栏「新建任务」。",
+        "先自动选择项目，切回个人后项目选择显示个人任务，分组、样本与条件隐藏。实验室关闭时以上功能仍可用。"
+      ],
+      [
+        "查看、导出和收回权限",
+        "甲添加乙为项目成员，关联一条合成任务。依次授权仅查看、查看与导出、撤销共享。乙每次刷新项目，并在撤销后重试之前的导出链接。",
+        "加入项目时默认看不到结果。仅查看可核对画面，无导出按钮。允许导出后能下载。撤销后原链接无法重新下载。"
+      ],
+      [
+        "复核和重新提交",
+        "甲交给乙复核。乙点下一帧，填写轨迹编号和意见并退回。甲补充说明再提交，乙通过。",
+        "不能自审。第 2 帧能显示，原意见保留，新一轮有独立结论。未单独授权时乙的临时查看权限随复核结束。"
+      ],
+      [
+        "归档与保护",
+        "甲先授权乙查看，再归档这个临时项目。尝试删除已提交任务、添加成员，最后在任务详情撤销乙的共享。",
+        "任务和复核记录保留，无法删除或扩大权限。乙刷新后无法再看到已撤销的结果。"
+      ],
+      [
+        "实验室独立开关",
+        "仅在获准的临时实例，用指定管理员进入设置并开启实验室。添加乙，刷新乙的页面。关闭后重试原实验室网址，再开启核对成员，结束时恢复关闭。",
+        "仅管理员能切换。关闭后入口隐藏、原网址受限，项目仍能使用。重新开启时成员保留。"
+      ]
+    ]
+  ]
+]
+const get = id => document.getElementById(id)
+const key = 'celltrack-checklist-workbench-v2'
+const choices = ['未测','通过','异常','跳过']
+let state = {}
+try { state = JSON.parse(localStorage.getItem(key) || '{}') || {} } catch {}
+const info = ['date','version','browser','sample','model','machine']
+const tasks = []
+for (const field of info) {
+  get(field).value = state[field] || (field === 'date' ? new Date().toLocaleDateString('sv-SE') : '')
+  get(field).oninput = persist
+}
+function persist() {
+  for (const field of info) state[field] = get(field).value
+  try {
+    localStorage.setItem(key,JSON.stringify(state))
+    get('save').textContent='本页尝试在当前浏览器本地保存进度。更换浏览器、移动文件或关闭前请先导出记录。'
+  } catch { get('save').textContent='当前浏览器无法保留进度，请在关闭前导出记录。' }
+}
+function refresh() {
+  const counts = choices.map(c=>tasks.filter(t=>t.el.dataset.state===c).length)
+  get('stats').textContent = '通过 '+counts[1]+'　异常 '+counts[2]+'　跳过 '+counts[3]+'　未测 '+counts[0]+' / '+tasks.length
+  const bar = document.querySelector('progress')
+  bar.max=tasks.length
+  bar.value=tasks.length-counts[0]
+  for(const t of tasks) t.el.hidden = !!get('filter').value && t.el.dataset.state!==get('filter').value
+  for(const section of document.querySelectorAll('section')) section.hidden=!section.querySelector('article:not([hidden])')
+}
+groups.forEach(([name,hint,items],index)=>{
+  const group = String(index+1).padStart(2,'0')
+  const section=document.createElement('section')
+  section.id='group'+group
+  section.innerHTML='<h2><span>'+group+'</span>'+name+'</h2><p class="hint '+(index===6?'warning':'')+'">'+hint+'</p>'
+  document.querySelector('nav').insertAdjacentHTML('beforeend','<a href="#'+section.id+'">'+group+' '+name+'</a>')
+  get('tasks').append(section)
+  items.forEach(([title,step,expect],n)=>{
+    const id=String.fromCharCode(65+index)+(n+1)
+    const el=document.createElement('article')
+    el.innerHTML='<div class="heading"><span class="id">'+id+'</span><strong>'+title+'</strong><select aria-label="'+title+'的结果">'+choices.map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
+      '<div class="steps"><p><b>操作</b>'+step+'</p><p><b>预期结果</b>'+expect+'</p></div>'+
+      '<details><summary>记录实际表现</summary><textarea rows="2" aria-label="'+title+'的备注" placeholder="实际结果、复现步骤、帧号或报错信息"></textarea></details><div class="print-note"></div>'
+    const select=el.querySelector('select'), note=el.querySelector('textarea'),details=el.querySelector('details')
+    select.value=state[id]?.result||choices[0]
+    note.value=state[id]?.note||''
+    function update(){
+      el.dataset.state=select.value
+      el.querySelector('.print-note').textContent=note.value
+      state[id]={result:select.value,note:note.value}
+    }
+    update()
+    details.open=!!note.value || select.value==='异常'
+    select.onchange=()=>{
+      update()
+      if(select.value==='异常') {details.open=true;get('filter').value=''}
+      persist()
+      refresh()
+    }
+    note.oninput=()=>{update();persist()}
+    section.append(el)
+    tasks.push({id,el,name,title,step,expect})
+  })
+})
+persist()
+refresh()
+get('filter').onchange=refresh
+get('print').onclick=()=>window.print()
+get('clear').onclick=()=>{
+  if (!confirm('仅清除这份测试清单的本地记录。确定清空吗？')) return
+  try{ localStorage.removeItem(key) }catch{}
+  location.reload()
+}
+get('export').onclick=()=>{
+  const lines=['慧眼识胞 · 手工测试记录',...info.map(k=>get(k).parentElement.textContent.trim()+'　'+state[k]),get('stats').textContent]
+  for(const {id,name,title,step,expect} of tasks){
+    const {result,note}=state[id]
+    lines.push('',id+'　'+name+' / '+title+'　['+result+']','操作　'+step,'预期　'+expect,'备注　'+note)
+  }
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'}))
+  a.download='CellTrack-测试记录-'+(state.date||'本次')+'.txt'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+</script>
+</body>
+</html>

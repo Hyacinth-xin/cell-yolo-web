@@ -2,138 +2,56 @@
 
 细胞分割与追踪系统的 Web 应用，基于 YOLOv8 和 DeepSORT 实现。
 
+## 从这里开始
+
+- **Windows 试用**　完整解压发布 ZIP，双击顶层的 `Install.cmd`。首次安装需联网。以后使用桌面快捷方式或安装目录下的 `Start.cmd`。详见[安装与空间管理](docs/windows.md)。
+- **从源码安装**　双击 [scripts/windows/Install.cmd](scripts/windows/Install.cmd)，需要 Node.js 和 npm 编译网页。已有 MySQL 部署请先阅读[升级说明](docs/v2/P0数据保护与升级说明.md)。
+- **开发与发布**　[快速开始](docs/QUICK-START.md)包含开发环境配置、构建 ZIP 和路径检查命令。
+- **手工验收**　用浏览器打开[手工测试清单](docs/手工测试清单.html)，可按项记录结果、导出问题或打印。生成样例的方法见[快速开始](docs/QUICK-START.md)。
+
 ## ✨ 功能特性
 
 - **视频上传**: 支持 MP4、AVI、MOV 等格式的视频上传
 - **细胞检测**: 使用 YOLOv8 进行细胞分割检测
 - **细胞追踪**: 基于 DeepSORT 算法实现细胞轨迹追踪
 - **参数自定义**: 支持调整置信度阈值、图像尺寸、输出帧率等参数
-- **实时进度**: 通过 WebSocket 实时推送处理进度
+- **任务进度**通过轮询更新
+- **存储管理**提供任务回收站、还原、永久删除、可选保留期限和中间帧精简
+- **科研项目**支持自选分组、关联历史任务、按结果共享、复核及归档。个人分析无需创建项目。
+- **实验室管理**默认关闭，可选用成员管理与公共模型。管理员设置及共享范围见[协作说明](docs/QUICK-START.md#科研项目与实验室管理)。
 - **结果展示**: 标注视频播放、细胞统计、轨迹数据查看
 - **自由绘图**: 支持自定义 Python 代码分析细胞追踪数据
   - 在线 Python 代码编辑器（基于 CodeMirror）
   - 内置 10+ 数据分析示例模板
   - 支持多种可视化类型（折线图、散点图、热力图、3D 图等）
   - 实时代码预览和执行
-- **视频播放器功能**:
-  - 双视频对比播放（原始视频 vs 标注视频）
-  - 支持并排/上下布局切换
-  - 播放速率调整（0.25x, 0.5x, 0.75x, 1x, 1.5x, 2x）
-  - 精确帧控制（前进/后退一帧）
-  - 同步播放/暂停控制
-- **视图模式**: 整体视图/细化视图切换
-  - 整体视图：展示完整的统计卡片、视频播放器、群体图表和细胞列表
-  - 细化视图：左侧标注视频播放器 + 逐帧分析控制，右侧详细数据分析
+- **动态标注工作台**　打开已完成的任务，默认在原始影像上叠加全部可用轨迹。可切换检测框、中心点、编号和轨迹线，点击细胞聚焦，滚轮缩放，拖动平移。通过「双屏对照」可按同一帧号比对原始影像或算法画面。
+  - 在「标注图层」中切换全部、纳入分析或排除的短轨迹。右侧统计只计算纳入的轨迹。「数据质量」可核对筛选前后的数量并导出摘要。保留率不表示识别准确率。
+  - 有筛选记录的任务沿用保存的分析清单。缺少筛选记录但保留原始轨迹的旧任务，仅在工作台按至少 3 次观测预览，不改写历史报表。只剩已存轨迹时，无法还原被排除的轨迹。
+  - 默认以 **0.5×** 逐帧播放。精简任务从视频按需解码，加载较慢时按帧号顺序等待。帧标记只在当前工作台内保留。
+- **原视频对比**　保留原来的双视频播放器。动态标注不可用时也可从这个页签查看已有视频。
+  - 原视频和标注视频可左右并排或上下分行显示。
+  - 可同时播放、暂停或回到开头并暂停。两路进度不会持续自动校准。
+  - 默认以 **0.5×** 慢放，方便观察运动轨迹。可切换为 0.25×、0.5×、1× 或 2×，1× 按各自视频的原速播放。
+- **逐帧分析**　切换到独立的「逐帧分析」页签，可回到第一帧、前后切换一帧或输入帧号查看图片及对应数据。
+- **其他结果页签**　「细胞详情」展示轨迹明细，「图表绘制」用于可视化分析。
 - **数据导出**: 支持 CSV 和 JSON 格式数据导出
-- **视频下载**: 下载标注后的视频文件
+- **视频下载**　在「导出数据」中选择「下载视频」，取得算法生成的标注视频。工作台的显示设置不会写入视频。
 
-## 🏗️ 项目结构
+## 项目目录
 
-```
-web/
-├── backend/                 # Django 后端
-│   ├── .user-storage/      # 默认用户信息存储文件夹
-│   ├── api/                # API 应用
-│   │   ├── services/       # 业务逻辑服务
-│   │   │   └── video_processor.py  # 视频处理服务
-│   │   ├── management/     # Django 管理命令
-│   │   │   └── commands/
-│   │   │       └── purge_soft_deleted.py  # 软删除数据清理
-│   │   ├── migrations/     # 数据库迁移
-│   │   ├── views/           # API 视图包（按功能拆分）
-│   │   │   ├── __init__.py      # 包初始化，重导出所有视图
-│   │   │   ├── _helpers.py      # 公共工具函数
-│   │   │   ├── auth.py          # 用户认证视图
-│   │   │   ├── video.py         # 视频管理视图
-│   │   │   ├── task.py          # 任务处理视图
-│   │   │   ├── model.py         # 模型管理视图
-│   │   │   ├── data.py          # 数据访问与可视化视图
-│   │   │   └── free_plot.py     # 自由绘图视图
-│   │   ├── urls.py         # API 路由
-│   │   ├── websocket.py    # WebSocket 消费者
-│   │   ├── routing.py      # WebSocket 路由
-│   │   └── ai.py           # AI 相关接口
-│   ├── backend/            # Django 配置
-│   │   ├── settings.py     # 设置文件（已配置 sys.path）
-│   │   ├── urls.py         # 主路由
-│   │   └── asgi.py         # ASGI 配置（WebSocket）
-│   ├── scripts/            # 数据库初始化脚本
-│   │   ├── init_db.py      # 数据库初始化
-│   │   ├── init_data.py    # 初始数据导入
-│   │   └── rebuild_db.py   # 数据库重建
-│   ├── runs/               # 模型训练输出
-│   ├── media/              # 媒体文件存储
-│   │   └── tasks/          # 任务数据
-│   ├── requirements.txt    # Python 依赖
-│   └── manage.py           # Django 管理脚本
-├── libs/                   # 本地库文件
-│   ├── ultralytics/        # YOLOv8 和 DeepSORT 库
-│   │   ├── yolo/           # YOLO 核心模块
-│   │   ├── hub/            # HUB 模块
-│   │   ├── models/         # 模型定义
-│   │   ├── nn/             # 神经网络模块
-│   │   ├── setup.py        # 安装配置
-│   │   └── __init__.py     # 包初始化
-│   └── tif-mp4/           # 图像转视频工具
-│       ├── convert.py      # 转换脚本
-│       ├── README.md       # 工具说明
-│       └── output/         # 输出目录
-├── frontend/               # Vue 前端
-│   ├── src/
-│   │   ├── api/            # API 服务层
-│   │   ├── components/     # Vue 组件
-│   │   │   ├── analysis/   # 分析结果组件
-│   │   │   │   ├── cell-details/    # 细胞详情
-│   │   │   │   ├── chart-drawing/   # 图表绘制
-│   │   │   │   ├── frame-analysis/  # 帧分析
-│   │   │   │   ├── layout/          # 布局组件
-│   │   │   │   └── video-comparison/# 视频对比
-│   │   │   ├── ai/             # AI 相关组件
-│   │   │   ├── common/         # 通用组件
-│   │   │   └── compare/        # 对比组件
-│   │   ├── composables/    # 组合式函数
-│   │   ├── lib/            # 工具库
-│   │   ├── stores/         # Pinia 状态管理
-│   │   ├── types/          # TypeScript 类型定义
-│   │   ├── utils/          # 工具函数
-│   │   ├── views/          # 页面视图
-│   │   │   ├── analysis/   # 分析相关页面
-│   │   │   │   ├── FreePlotView.vue    # 自由绘图
-│   │   │   │   ├── ProgressView.vue    # 进度展示
-│   │   │   │   └── UploadView.vue      # 上传页面
-│   │   │   ├── auth/       # 认证相关页面
-│   │   │   ├── compare/    # 对比相关页面
-│   │   │   ├── home/       # 首页
-│   │   │   ├── import/     # 导入相关页面
-│   │   │   └── resource/   # 资源相关页面
-│   │   ├── router/         # 路由配置
-│   │   ├── App.vue         # 根组件
-│   │   └── main.ts         # 入口文件
-│   ├── docs/               # 前端文档
-│   │   ├── API-INTEGRATION.md
-│   │   ├── colors-analysis.md
-│   │   └── DEVELOPMENT.md
-│   └── package.json        # Node 依赖
-├── docs/                   # 项目文档
-│   ├── examples/          # 数据分析示例代码
-│   │   ├── case01_data_structure_and_basics.py
-│   │   ├── case02_histogram_speed_distribution.py
-│   │   ├── case03_scatter_multiframe_positions.py
-│   │   ├── case04_heatmap_density_multiframe.py
-│   │   ├── case05_normalized_trajectories.py
-│   │   ├── case06_multi_metric_timeseries.py
-│   │   ├── case07_distribution_panels.py
-│   │   ├── case08_trajectory_3d_lines.py
-│   │   ├── case09_histogram_3d_multiframe.py
-│   │   └── case10_shape_activity_dashboard.py
-│   ├── 软件需求分析文档_v1.md
-│   ├── 项目日志.md
-│   ├── 原型设计文档.md
-│   └── 自由绘图MVP设计说明.md
-├── .gitignore
-├── QUICK-START.md
-└── README.md
-```
+| 目录 | 用途 |
+| --- | --- |
+| [backend/](backend/) | Django 后端、任务处理和单机启动器。数据库维护工具在 [backend/scripts/](backend/scripts/) |
+| [frontend/](frontend/) | Vue 页面、组件、前端测试和[开发文档](frontend/docs/DEVELOPMENT.md) |
+| [libs/](libs/) | 本地依赖和 [TIF 转 MP4 工具](libs/tif-mp4/README.md) |
+| [scripts/windows/](scripts/windows/) | Windows 安装、启动、打包入口。辅助脚本在 `lib/` |
+| [scripts/unix/](scripts/unix/) | macOS / Linux 开发环境安装脚本 |
+| [scripts/tests/](scripts/tests/) | 安装脚本和 ZIP 目录检查 |
+| [docs/](docs/) | 使用指南、[绘图示例](docs/examples/)、历史文档和工程评估 |
+| `build/` | 本地发布产物，包含带时间戳的 ZIP 和同名 SHA256 校验文件 |
+
+下文的命令以源码根目录为起点。目录名可以更改。已有账号可能使用自选的绝对存储路径，移动源码前请另外核对这些路径。
 
 ## 📚 技术栈
 
@@ -167,12 +85,12 @@ web/
 - django-cors-headers 4.4.0
 - python-dotenv 1.0.1
 - PyMySQL 1.1.2
-- MySQL
+- MySQL（开发部署）或 SQLite（Windows 单机试用）
 
 ### AI 模型
 
 #### 当前启用（默认追踪引擎）
-- **ultralytics 8.4.21** (本地库，位于 `web/libs/ultralytics`)
+- **ultralytics 8.4.21** (本地库，位于 `libs/ultralytics`)
   - YOLOv8 (细胞分割/检测)
 - **deep-sort-realtime 1.3.2** (目标追踪)
 - PyTorch 2.4.1
@@ -183,16 +101,11 @@ web/
   - 专为细胞追踪设计的检测+跟踪一体化算法
   - 核心模块：Contour Attention (CA) 轮廓检测 + Adaptive Confusion Matrix (ACM) 自适应匹配
   - 暂未启用的原因：C 扩展编译复杂、硬件要求较高（推荐 32GB RAM），与项目"科研人员便捷可用"理念暂有冲突
-  - 详见：[`docs/v2/HFMTracker技术笔记.md`](./docs/v2/HFMTracker技术笔记.md)
+  - 详见：[`docs/v2/HFMTracker技术笔记.md`](./docs/v2/论文及笔记/HFMTracker技术笔记.md)
 
 ### 依赖说明
-项目使用本地化的 ultralytics 库，通过以下方式配置：
-1. `web/libs/ultralytics/` - 本地 ultralytics 源码
-2. `.pth` 文件 - 自动将 web/libs 目录添加到 Python 路径
-3. `backend/settings.py` - Django 配置中自动添加路径
 
-**Python 版本要求**: 推荐使用 Python 3.8
-**Node.js 版本要求**: ^20.19.0 || >=22.12.0
+开发环境依赖见 [backend/requirements.txt](backend/requirements.txt) 和 [frontend/package.json](frontend/package.json)。当前 Windows 试用包使用 64 位 Python 3.8.20，前端已编译。Django 的本地库路径由 [backend/backend/settings.py](backend/backend/settings.py) 根据文件位置解析。
 
 ## 🔌 API 接口
 
@@ -204,13 +117,13 @@ web/
 | GET | `/api/status/:task_id/` | 查询任务状态 |
 | GET | `/api/result/:task_id/` | 获取处理结果 |
 | GET | `/api/video/:task_id/` | 获取标注视频 |
-| WS | `/ws/task/:task_id/` | WebSocket 实时进度 |
+| GET / POST | `/api/storage/` | 存储统计和回收站管理 |
 
 ## 🛠️ 工具
 
 ### 自由绘图功能
 
-位置: `web/docs/examples/`
+位置: `docs/examples/`
 
 提供 10+ 个数据分析示例模板，支持用户使用 Python 代码自定义分析细胞追踪数据。
 
@@ -237,85 +150,21 @@ web/
 
 ### TIF 转 MP4 工具
 
-位置: `web/libs/tif-mp4/`
+位置: `libs/tif-mp4/`
 
 将图像序列（如 tif、png、jpg 等）组合成 MP4 视频文件。
 
 **使用方法:**
 ```bash
-cd web/libs/tif-mp4
+cd libs/tif-mp4
 python3 convert.py --input /path/to/images --fps 10
 ```
 
-详细说明见: [web/libs/tif-mp4/README.md](./libs/tif-mp4/README.md)
+详细说明见: [libs/tif-mp4/README.md](./libs/tif-mp4/README.md)
 
-### 软删除数据清理命令
+### 回收站与空间清理
 
-位置: `web/backend/api/management/commands/purge_soft_deleted.py`
-
-清理数据库中已软删除但超过保留期的数据，避免数据无限增长。
-
-**使用方法:**
-```bash
-cd web/backend
-python manage.py purge_soft_deleted [选项]
-```
-
-**选项说明:**
-- `--days N`: 保留天数，默认为30天（只删除N天前的软删除数据）
-- `--dry-run`: 只显示将要删除的记录，不实际删除
-- `--force`: 强制删除所有软删除记录，不考虑时间限制
-
-**使用示例:**
-```bash
-# 删除30天前的软删除数据
-python manage.py purge_soft_deleted --days 30
-
-# 测试运行（不实际删除）
-python manage.py purge_soft_deleted --days 30 --dry-run
-
-# 强制删除所有软删除记录
-python manage.py purge_soft_deleted --force
-
-# 查看所有软删除记录（不删除）
-python manage.py purge_soft_deleted --force --dry-run
-```
-
-**定时任务配置:**
-建议配置定时任务定期清理软删除数据：
-
-```bash
-# 使用 crontab 每天凌晨2点执行
-0 2 * * * cd /path/to/cell-yolo/web/backend && python manage.py purge_soft_deleted --days 30 >> /var/log/cell_yolo_cleanup.log 2>&1
-```
-
-## 🚀 快速开始
-
-详细的安装和启动步骤请参考: [QUICK-START.md](./QUICK-START.md)
-
-## ⚠️ 注意事项
-
-1. **版本要求**:
-   - Python: 推荐 3.10-3.12（当前环境 3.13.11 也可使用）
-   - Node.js: ^20.19.0 || >=22.12.0
-2. **MySQL 数据库**:
-   - 需要先安装并启动 MySQL 服务
-   - macOS: `brew install mysql && brew services start mysql`
-   - Windows: 下载 MySQL Installer 并安装
-   - 配置 `.env` 文件中的数据库连接信息
-   - 运行 `scripts/init_db.py` 初始化数据库表结构
-3. **依赖安装**:
-   - 需要安装 PyMySQL 和 python-dotenv
-   - 需要安装 OpenCV 和 Channels 支持 WebSocket
-   - 需要安装 PyTorch 和 torchvision
-   - ultralytics 使用本地库（`web/libs/ultralytics`）或通过 pip 安装 ultralytics==8.4.21
-   - deep-sort-realtime==1.3.2
-4. **Python 路径配置**:
-   - 项目自动通过 `.pth` 文件和 `settings.py` 配置 Python 路径
-   - VSCode 用户：已配置 `.vscode/settings.json`，可能需要重新加载窗口
-5. **Conda 环境**: 推荐使用 Conda 虚拟环境，便于管理依赖
-6. **内存要求**: 视频处理需要较多内存，建议 8GB+ RAM
-7. **处理时间**: 视频处理可能需要几分钟到几十分钟
+在「存储管理与回收站」中恢复任务、精简中间帧或确认永久删除。默认永不自动清理。维护命令 [purge_soft_deleted.py](backend/api/management/commands/purge_soft_deleted.py) 默认只预览，详见[数据保护与升级说明](docs/v2/P0数据保护与升级说明.md)。
 
 ## 🤝 贡献
 
