@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Film } from 'lucide-vue-next'
 import '@/assets/styles/colors.css'
 import { ref, onMounted, watch } from 'vue'
 import axios from 'axios'
@@ -70,7 +71,7 @@ async function handleVideoUpload() {
     })
 
     if (response.data.task_id) {
-      showToast('视频上传成功！', 'success')
+      showToast(response.data.status === 'existing' ? '视频内容相同，已使用已有文件' : '视频上传成功！', 'success')
       await loadVideos()
       selectedVideoFile.value = null
     }
@@ -134,7 +135,7 @@ async function handleVideoDeleteConfirm() {
       params: { username, video_id: videoToDelete.value.id }
     })
 
-    showToast('视频已删除', 'success')
+    showToast('视频已从列表移除，本地文件已保留', 'success')
     await loadVideos()
   } catch (error: any) {
     console.error('删除视频失败:', error)
@@ -238,7 +239,7 @@ watch(
 <template>
   <div class="video-manage-wrapper">
     <div class="section-header">
-      <h2>视频管理</h2>
+      <h2><Film :size="20" />视频管理</h2>
     </div>
 
     <!-- 视频上传区域 -->
@@ -260,13 +261,13 @@ watch(
         </svg>
         <div class="path-content">
           <p class="path-label">当前视频存储路径：</p>
-          <p class="path-value">{{ currentVideoPath || '未设置' }}</p>
+          <p class="path-value" :title="currentVideoPath">{{ currentVideoPath || '未设置' }}</p>
         </div>
       </div>
 
       <div
         class="upload-area"
-        :class="{ 'has-file': selectedVideoFile }"
+        :class="{ 'has-file': selectedVideoFile, dragging: isVideoDragging }"
         @drop.prevent="handleVideoDrop"
         @dragover.prevent="isVideoDragging = true"
         @dragleave.prevent="isVideoDragging = false"
@@ -291,7 +292,7 @@ watch(
           <input
             type="file"
             accept=".mp4,.avi,.mov,.mkv"
-            class="file-input"
+            class="file-input" aria-label="选择视频文件"
             @change="handleVideoFileSelect"
           />
         </div>
@@ -315,7 +316,7 @@ watch(
             <p class="file-name">{{ selectedVideoFile?.name }}</p>
             <p class="file-size">{{ formatFileSize(selectedVideoFile?.size || 0) }}</p>
           </div>
-          <button class="btn-clear" @click="handleVideoCancel">
+          <button class="btn-clear" aria-label="取消选择视频" @click="handleVideoCancel">
             <svg
               fill="none"
               stroke="currentColor"
@@ -369,7 +370,7 @@ watch(
     <!-- 视频列表 -->
     <div class="list-container">
       <div class="list-header">
-        <h3>我的视频</h3>
+        <h3>我的视频 <span>{{ videos.length }}</span></h3>
       </div>
       <div class="list-content">
         <div v-if="isLoadingVideos" class="loading-message">
@@ -414,7 +415,7 @@ watch(
               </svg>
             </div>
             <div class="item-info">
-              <p class="item-name">{{ video.name }}</p>
+              <p class="item-name" :title="video.name">{{ video.name }}</p>
               <p class="item-meta">{{ formatFileSize(video.size_mb * 1024 * 1024) }} | {{ formatDuration(video.duration) }} | {{ video.total_frames }} 帧</p>
             </div>
             <div class="item-actions">
@@ -442,7 +443,7 @@ watch(
                 class="btn-delete"
                 @click="showVideoDeleteConfirm(video.id, video.name)"
                 :disabled="isVideoDeleting"
-                title="删除"
+                title="移除"
               >
                 <svg
                   fill="none"
@@ -467,10 +468,10 @@ watch(
     <!-- 视频删除确认对话框 -->
     <ConfirmDialog
       v-model:visible="showVideoDeleteDialog"
-      title="删除视频"
-      :message="`确定要删除视频「${videoToDelete?.name}」吗？此操作将删除视频文件和数据库记录，且无法恢复。`"
+      title="移除视频"
+      :message="`确定要移除视频「${videoToDelete?.name}」吗？仅移除列表记录，本地文件会保留。仍有关联任务时无法移除。`"
       type="danger"
-      confirm-text="删除"
+      confirm-text="移除"
       cancel-text="取消"
       @confirm="handleVideoDeleteConfirm"
       @cancel="handleVideoDeleteCancel"
@@ -529,751 +530,4 @@ watch(
   </div>
 </template>
 
-<style scoped>
-.video-manage-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  min-width: 0;
-  padding-bottom: 2rem;
-}
-
-.section-header h2 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-:global(:root:not(.dark)) .section-header h2 {
-  color: var(--text-primary-light);
-}
-
-.upload-area-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.path-info-box {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  background: var(--alpha-badge);
-  border: 2px dashed var(--border-color);
-  border-radius: 6px;
-  transition: all 0.2s;
-}
-
-:global(:root:not(.dark)) .path-info-box {
-  background: var(--alpha-badge-light);
-  border-color: var(--border-color-light);
-}
-
-.path-icon {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  color: var(--accent-blue);
-}
-
-.path-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.path-label {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-  margin: 0 0 0.25rem 0;
-}
-
-:global(:root:not(.dark)) .path-label {
-  color: var(--text-muted-light);
-}
-
-.path-value {
-  font-size: 0.875rem;
-  color: var(--text-primary);
-  margin: 0;
-  font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:global(:root:not(.dark)) .path-value {
-  color: var(--text-primary-light);
-}
-
-.upload-area {
-  border: 2px dashed var(--border-color);
-  border-radius: 12px;
-  padding: 2rem 1.5rem;
-  background: var(--bg-card);
-  transition: all 0.3s;
-  position: relative;
-  min-height: 180px;
-}
-
-:global(:root:not(.dark)) .upload-area {
-  border-color: var(--border-color-light);
-  background: var(--bg-card-light);
-}
-
-.upload-area:hover {
-  border-color: var(--accent-blue);
-  background: var(--upload-hover-bg);
-}
-
-:global(:root:not(.dark)) .upload-area:hover {
-  border-color: var(--accent-blue);
-  background: var(--upload-hover-bg);
-}
-
-.upload-area.has-file {
-  border-color: var(--success);
-  background: var(--upload-hover-bg);
-}
-
-:global(:root:not(.dark)) .upload-area.has-file {
-  border-color: var(--success-light);
-  background: var(--upload-success-bg);
-}
-
-.upload-placeholder {
-  text-align: center;
-  position: relative;
-  cursor: pointer;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-}
-
-.upload-icon {
-  width: 48px;
-  height: 48px;
-  color: var(--text-muted);
-  transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .upload-icon {
-  color: var(--text-disabled-light);
-}
-
-.upload-text {
-  font-size: 1rem;
-  color: var(--text-secondary);
-  margin: 0;
-  transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .upload-text {
-  color: var(--text-primary-light);
-}
-
-.upload-hint {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-  margin: 0;
-  transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .upload-hint {
-  color: var(--text-muted-light);
-}
-
-.file-input {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.file-info {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  background: var(--bg-main);
-  border-radius: 8px;
-  transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .file-info {
-  background: var(--bg-main-light);
-}
-
-.file-icon {
-  width: 40px;
-  height: 40px;
-  color: var(--accent-blue);
-  flex-shrink: 0;
-}
-
-.file-details {
-  flex: 1;
-  min-width: 0;
-}
-
-.file-name {
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  margin: 0 0 0.25rem 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .file-name {
-  color: var(--text-primary-light);
-}
-
-.file-size {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-  margin: 0;
-  transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .file-size {
-  color: var(--text-muted-light);
-}
-
-.btn-clear {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: all 0.2s;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-:global(:root:not(.dark)) .btn-clear {
-  border-color: var(--border-color-light);
-  color: var(--text-muted-light);
-}
-
-.btn-clear:hover {
-  background: var(--bg-input);
-  border-color: var(--text-muted);
-  color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .btn-clear:hover {
-  background: var(--bg-input-light);
-  border-color: var(--text-disabled-light);
-  color: var(--text-primary-light);
-}
-
-.btn-clear svg {
-  width: 14px;
-  height: 14px;
-}
-
-.upload-actions {
-  display: flex;
-  justify-content: center;
-}
-
-.btn-submit {
-  padding: 0.65rem 1.5rem;
-  background: var(--btn-upload);
-  color: white;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-submit:hover:not(:disabled) {
-  background: var(--btn-upload-hover);
-}
-
-.btn-submit:disabled {
-  background: var(--bg-input);
-  color: var(--text-disabled);
-  cursor: not-allowed;
-}
-
-:global(:root:not(.dark)) .btn-submit:disabled {
-  background: var(--bg-input-light);
-  color: var(--text-disabled-light);
-}
-
-.error-message {
-  padding: 0.75rem 1rem;
-  background: var(--bg-toast);
-  border: 1px solid var(--danger);
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--danger-light);
-  font-size: 0.875rem;
-  transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .error-message {
-  background: var(--upload-error-bg);
-  border-color: var(--danger-hover);
-}
-
-.error-message svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.btn-close-error {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  color: var(--danger-light);
-  cursor: pointer;
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: all 0.2s;
-}
-
-.btn-close-error:hover {
-  background: var(--danger-bg);
-}
-
-.btn-close-error svg {
-  width: 14px;
-  height: 14px;
-}
-
-.list-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 300px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-:global(:root:not(.dark)) .list-container {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
-.list-header {
-  padding: 1rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-:global(:root:not(.dark)) .list-header {
-  border-color: var(--border-color-light);
-}
-
-.list-header h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-:global(:root:not(.dark)) .list-header h3 {
-  color: var(--text-primary-light);
-}
-
-.list-content {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-}
-
-.loading-message,
-.empty-message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem;
-  color: var(--text-muted);
-  gap: 1rem;
-}
-
-:global(:root:not(.dark)) .loading-message,
-:global(:root:not(.dark)) .empty-message {
-  color: var(--text-muted-light);
-}
-
-.empty-icon {
-  width: 48px;
-  height: 48px;
-  opacity: 0.5;
-}
-
-.item-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem;
-}
-
-.item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  transition: all 0.2s;
-}
-
-:global(:root:not(.dark)) .item {
-  background: var(--bg-main-light);
-  border-color: var(--border-color-light);
-}
-
-.item:hover {
-  border-color: var(--accent-blue);
-}
-
-.item-icon {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent-blue);
-  background: var(--alpha-badge);
-  border-radius: 6px;
-}
-
-.item-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.item-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.item-name {
-  font-weight: 500;
-  color: var(--text-primary);
-  margin: 0 0 0.25rem 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.95rem;
-}
-
-:global(:root:not(.dark)) .item-name {
-  color: var(--text-primary-light);
-}
-
-.item-meta {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-:global(:root:not(.dark)) .item-meta {
-  color: var(--text-muted-light);
-}
-
-.item-actions {
-  display: flex;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.btn-rename,
-.btn-delete {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  border-radius: 4px;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-:global(:root:not(.dark)) .btn-rename,
-:global(:root:not(.dark)) .btn-delete {
-  color: var(--text-muted-light);
-}
-
-.btn-rename:hover:not(:disabled) {
-  color: var(--accent-blue);
-}
-
-.btn-delete:hover:not(:disabled) {
-  color: var(--danger-light);
-}
-
-.btn-rename:disabled,
-.btn-delete:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-rename svg,
-.btn-delete svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* 改名对话框样式 */
-.rename-dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.2s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.rename-dialog {
-  background: var(--bg-card);
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  min-width: 400px;
-  max-width: 500px;
-  animation: slideUp 0.3s ease;
-}
-
-:global(:root:not(.dark)) .rename-dialog {
-  background: var(--bg-card-light);
-}
-
-@keyframes slideUp {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.rename-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-:global(:root:not(.dark)) .rename-dialog-header {
-  border-color: var(--border-color-light);
-}
-
-.rename-dialog-header h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-:global(:root:not(.dark)) .rename-dialog-header h3 {
-  color: var(--text-primary-light);
-}
-
-.btn-close-rename {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-:global(:root:not(.dark)) .btn-close-rename {
-  color: var(--text-muted-light);
-}
-
-.btn-close-rename:hover {
-  background: var(--bg-input);
-  color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .btn-close-rename:hover {
-  background: var(--bg-input-light);
-  color: var(--text-primary-light);
-}
-
-.btn-close-rename svg {
-  width: 20px;
-  height: 20px;
-}
-
-.rename-dialog-body {
-  padding: 1.5rem;
-}
-
-.rename-field {
-  margin-bottom: 1rem;
-}
-
-.rename-field:last-child {
-  margin-bottom: 0;
-}
-
-.rename-label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  margin-bottom: 0.5rem;
-}
-
-:global(:root:not(.dark)) .rename-label {
-  color: var(--text-primary-light);
-}
-
-.rename-input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  transition: all 0.2s;
-  outline: none;
-}
-
-:global(:root:not(.dark)) .rename-input {
-  background: var(--bg-input-light);
-  border-color: var(--border-color-light);
-  color: var(--text-primary-light);
-}
-
-.rename-input:hover:not(:disabled) {
-  border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .rename-input:hover:not(:disabled) {
-  border-color: var(--text-disabled-light);
-}
-
-.rename-input:focus {
-  border-color: var(--accent-blue);
-}
-
-.rename-input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background: var(--bg-main);
-}
-
-:global(:root:not(.dark)) .rename-input:disabled {
-  background: var(--bg-main-light);
-}
-
-.rename-dialog-footer {
-  display: flex;
-  gap: 0.75rem;
-  padding: 1.5rem;
-  border-top: 1px solid var(--border-color);
-  justify-content: flex-end;
-}
-
-:global(:root:not(.dark)) .rename-dialog-footer {
-  border-color: var(--border-color-light);
-}
-
-.btn-cancel-rename,
-.btn-confirm-rename {
-  padding: 0.625rem 1.25rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 1px solid var(--border-color);
-}
-
-.btn-cancel-rename {
-  background: var(--bg-input);
-  color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .btn-cancel-rename {
-  background: var(--bg-input-light);
-  color: var(--text-primary-light);
-}
-
-.btn-cancel-rename:hover:not(:disabled) {
-  background: var(--bg-hover);
-}
-
-:global(:root:not(.dark)) .btn-cancel-rename:hover:not(:disabled) {
-  background: var(--border-color-light);
-}
-
-.btn-confirm-rename {
-  background: var(--accent-blue);
-  color: white;
-}
-
-.btn-confirm-rename:hover:not(:disabled) {
-  background: var(--accent-blue-hover);
-}
-
-.btn-cancel-rename:disabled,
-.btn-confirm-rename:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>
+<style scoped src="./resource-list.css"></style>

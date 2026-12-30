@@ -1,35 +1,37 @@
 <script setup lang="ts">
 import '@/assets/styles/colors.css'
-import { onMounted } from 'vue'
+import { Box } from 'lucide-vue-next'
 import Sidebar from '@/components/common/layout/Sidebar.vue'
 import VideoManage from './VideoManage.vue'
 import ModelManage from './ModelManage.vue'
 import CompareCard from './CompareCard.vue'
 
-onMounted(() => {
-  // 页面初始化
-})
 </script>
 
 <template>
   <div class="resource-view">
     <Sidebar />
 
-    <main class="main-panel">
-      <div class="content-container">
-        <!-- 左侧：视频管理 -->
-        <div class="content-section video-section">
-          <VideoManage />
-        </div>
-        <div class="divider" style="width: 1px; background: var(--border-color);"></div>
-        <!-- 中间：模型管理 -->
-        <div class="content-section model-section">
-          <ModelManage />
-        </div>
+    <main class="main-panel studio-page">
+      <div class="page-body">
+        <header class="page-title">
+          <div>
+            <h1><Box :size="24" />资源管理</h1>
+            <p>管理分析视频和模型，或对比同一视频的不同模型结果。</p>
+          </div>
+          <RouterLink class="start" to="/upload">新建任务</RouterLink>
+        </header>
+        <div class="content-container">
+          <div class="sheet content-section video-section">
+            <VideoManage />
+          </div>
+          <div class="sheet content-section model-section">
+            <ModelManage />
+          </div>
 
-        <!-- 右侧：模型效果对比 -->
-        <div class="content-section compare-section">
-          <CompareCard />
+          <div class="sheet content-section compare-section">
+            <CompareCard />
+          </div>
         </div>
       </div>
     </main>
@@ -37,53 +39,13 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.resource-view {
-  display: flex;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  background: var(--bg-main);
-  color: var(--text-secondary);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
-  position: fixed;
-  top: 0;
-  left: 0;
-}
-
-.main-panel {
-  flex: 1;
-  display: flex;
-  overflow: hidden;
-}
-
 .content-container {
-  flex: 1;
-  display: flex;
-  flex-direction: row;
-  gap: 1.5rem;
-  padding: 2rem;
-  overflow-y: auto;
-  overflow-x: hidden;
-  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
-
-.content-section {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.video-section {
-  flex: 2;
-}
-
-.model-section {
-  flex: 2;
-}
-
-.compare-section {
-  flex: 1;
+.compare-section { grid-column: 1 / -1; }
+@media (max-width: 1080px) {
+  .content-container { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

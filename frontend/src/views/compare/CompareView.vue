@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ChartNoAxesColumn, ListPlus } from 'lucide-vue-next'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnalysisStore, type AnalysisRecord } from '@/stores/analysisStore'
@@ -33,7 +34,7 @@ function handleConfirm() {
   }
 }
 
-// 点击返回主页按钮
+// 点击返回分析按钮
 function handleBackToMain() {
   router.push('/')
 }
@@ -48,126 +49,96 @@ defineExpose({
   <div class="compare-view">
     <Sidebar :compare-mode="true" @select-record="addRecordToCompare" />
 
-    <main class="main-panel">
-      <div class="compare-topbar">
-        <button class="btn-back" @click="handleBackToMain">
-          <svg
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            ></path>
-          </svg>
-          返回主页
-        </button>
-      </div>
-      <div class="compare-content">
-        <div class="compare-header">
-          <h1>对比分析</h1>
-          <p class="compare-description">从左侧历史栏选择两条历史条目进行对比分析</p>
+    <main class="main-panel studio-page">
+      <div class="page-body">
+        <div class="compare-topbar">
+          <button class="btn-back" @click="handleBackToMain">
+            <svg
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              ></path>
+            </svg>
+            返回分析
+          </button>
         </div>
+        <div class="compare-content">
+          <div class="compare-header page-title">
+            <div><h1><ChartNoAxesColumn :size="24" />对比分析</h1>
+            <p class="compare-description">从左侧历史记录依次选择两个任务，对照影像、细胞明细和图表。</p></div>
+          </div>
 
-        <div class="compare-items">
-          <div
-            v-for="(record, index) in selectedRecords"
-            :key="index"
-            class="compare-item"
-          >
-            <div class="item-info">
-              <div class="item-label">{{ index === 0 ? '记录 A' : '记录 B' }}</div>
-              <div class="item-name">{{ record.task_name }}</div>
-              <div class="item-details">
-                <span class="detail-item">
-                  <svg
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="detail-icon"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-                    ></path>
-                  </svg>
-                  {{ record.model_name || 'N/A' }}
-                </span>
+          <div class="compare-items">
+            <div
+              v-for="(record, index) in selectedRecords"
+              :key="index"
+              class="compare-item sheet"
+            >
+              <div class="item-info">
+                <div class="item-label">{{ index === 0 ? '记录 A' : '记录 B' }}</div>
+                <div class="item-name">{{ record.task_name }}</div>
+                <div class="item-details">
+                  <span class="detail-item">
+                    <svg
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                      class="detail-icon"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
+                      ></path>
+                    </svg>
+                    {{ record.model_name || 'N/A' }}
+                  </span>
+                </div>
               </div>
+              <button class="btn-remove" @click="removeRecordFromCompare(index)" title="取消选中">
+                <svg
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  ></path>
+                </svg>
+              </button>
             </div>
-            <button class="btn-remove" @click="removeRecordFromCompare(index)" title="取消选中">
-              <svg
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M6 18L18 6M6 6l12 12"
-                ></path>
-              </svg>
+
+            <div v-for="n in (2 - selectedRecords.length)" :key="'empty-' + n" class="compare-placeholder">
+              <ListPlus :size="30" />
+              <p>从历史记录选择任务 {{ selectedRecords.length + n === 1 ? 'A' : 'B' }}</p>
+            </div>
+          </div>
+
+          <!-- 确定按钮 -->
+          <div class="compare-actions">
+            <span>已选择 {{ selectedRecords.length }} / 2</span>
+            <button
+              class="btn-confirm"
+              :class="{ disabled: !canConfirm }"
+              :disabled="!canConfirm"
+              @click="handleConfirm"
+            >
+              开始对比
             </button>
           </div>
-
-          <!-- 提示信息 -->
-          <div v-if="selectedRecords.length === 0" class="compare-placeholder">
-            <svg
-              class="placeholder-icon"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-              ></path>
-            </svg>
-            <p>请从左侧历史栏选择两条历史条目</p>
-          </div>
-
-          <!-- 只选中了一条记录的提示 -->
-          <div v-if="selectedRecords.length === 1" class="compare-placeholder">
-            <svg
-              class="placeholder-icon"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-              ></path>
-            </svg>
-            <p>请再选择一条历史条目</p>
-          </div>
-        </div>
-
-        <!-- 确定按钮 -->
-        <div class="compare-actions">
-          <button
-            class="btn-confirm"
-            :class="{ disabled: !canConfirm }"
-            :disabled="!canConfirm"
-            @click="handleConfirm"
-          >
-            确定
-          </button>
         </div>
       </div>
     </main>
@@ -175,269 +146,28 @@ defineExpose({
 </template>
 
 <style scoped>
-.compare-topbar {
-  height: 60px;
-  padding: 3rem 2rem;
+.studio-page .page-body { max-width: 1100px; }
+.compare-topbar { margin-bottom: 16px; }
+.compare-items { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.compare-item, .compare-placeholder {
   display: flex;
   align-items: center;
-}
-
-.btn-back {
-  padding: 0.5rem 1rem;
-  background: var(--bg-input);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  white-space: nowrap;
-}
-
-:global(:root:not(.dark)) .btn-back {
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
-.btn-back:hover {
-  background: var(--bg-hover);
-  border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-back:hover {
-  background: var(--bg-main-light);
-  border-color: var(--text-disabled-light);
-}
-
-.btn-back svg {
-  width: 16px;
-  height: 16px;
-}
-
-.compare-view {
-  display: flex;
-  height: 100vh;
-  width: 100vw;
-  overflow: hidden;
-  background: var(--bg-main);
-  color: var(--text-secondary);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
-  position: fixed;
-  top: 0;
-  left: 0;
-}
-
-.main-panel {
-  flex: 1;
-  display: flex;
+  justify-content: center;
   flex-direction: column;
-  overflow: hidden;
-}
-
-.compare-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 2rem;
-  overflow-y: auto;
-  align-content: center;
-}
-
-.compare-header {
+  min-height: clamp(165px, 30vh, 280px);
   text-align: center;
-  margin-bottom: 2rem;
+  border-radius: var(--wb-radius);
+  position: relative;
 }
-
-.compare-header h1 {
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0 0 0.5rem 0;
-}
-
-.compare-description {
-  font-size: 1rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.compare-items {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  max-width: 800px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.compare-item {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: var(--bg-record);
-  border: 1px solid var(--border-secondary);
-  border-radius: 8px;
-  transition: all 0.2s ease;
-}
-
-.compare-item:hover {
-  background: var(--bg-record-hover);
-  border-color: var(--border-tertiary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.item-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.item-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--accent-purple);
-  font-weight: 600;
-}
-
-.item-name {
-  font-size: 1.1rem;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.item-details {
-  display: flex;
-  gap: 1.5rem;
-  margin-top: 0.25rem;
-}
-
-.detail-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-}
-
-.detail-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.btn-remove {
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  background: var(--bg-record-hover);
-  border: 1px solid var(--border-tertiary);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.btn-remove:hover {
-  background: var(--danger-bg);
-  border-color: var(--danger-light);
-  color: var(--danger-light);
-}
-
-.btn-remove svg {
-  width: 18px;
-  height: 18px;
-}
-
-.compare-placeholder {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 4rem 2rem;
-  background: var(--bg-record);
-  border: 2px dashed var(--border-tertiary);
-  border-radius: 8px;
-  color: var(--text-muted);
-}
-
-.placeholder-icon {
-  width: 64px;
-  height: 64px;
-  opacity: 0.5;
-}
-
-.compare-placeholder p {
-  font-size: 1rem;
-  margin: 0;
-}
-
-.compare-actions {
-  display: flex;
-  justify-content: center;
-  padding-top: 2rem;
-}
-
-.btn-confirm {
-  padding: 0.875rem 3rem;
-  background: var(--accent-purple);
-  color: var(--text-primary);
-  border: 1px solid var(--accent-purple);
-  border-radius: 6px;
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
-  border: 1px solid var(--border-color);
-}
-
-.btn-confirm:hover:not(.disabled) {
-  background: var(--accent-purple-hover);
-  border-color: var(--accent-purple-hover);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
-}
-
-.btn-confirm:active:not(.disabled) {
-  transform: translateY(0);
-}
-
-.btn-confirm.disabled {
-  background: var(--bg-disabled);
-  color: var(--text-disabled);
-  border-color: var(--border-tertiary);
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* 滚动条样式 */
-.compare-content::-webkit-scrollbar {
-  width: 8px;
-}
-
-.compare-content::-webkit-scrollbar-track {
-  background: var(--bg-main);
-}
-
-.compare-content::-webkit-scrollbar-thumb {
-  background: var(--border-tertiary);
-  border-radius: 4px;
-}
-
-.compare-content::-webkit-scrollbar-thumb:hover {
-  background: #555;
-}
+.compare-placeholder { background: var(--wb-paper); border: 1.5px dashed var(--wb-field); color: var(--wb-soft); gap: 14px; }
+.compare-placeholder svg { color: var(--wb-teal); }
+.item-info { max-width: 100%; overflow-wrap: anywhere; }
+.item-label { display: inline-block; font-size: 13px; color: var(--wb-teal); background: var(--wb-wash); padding: 4px 10px; border-radius: 6px; }
+.item-name { margin: 14px 0; font-size: 18px; font-weight: 600; }
+.detail-item { display: inline-flex; align-items: center; gap: 8px; color: var(--wb-soft); }
+.detail-icon, .btn-remove svg { width: 17px; height: 17px; flex: none; }
+.btn-remove { position: absolute; right: 10px; top: 10px; cursor: pointer; color: var(--wb-soft); padding: 6px; }
+.btn-remove:hover { color: var(--danger-light); }
+.compare-actions { margin-top: 20px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; color: var(--wb-soft); }
+@media (max-width: 820px) { .compare-items { grid-template-columns: minmax(0, 1fr); } }
 </style>

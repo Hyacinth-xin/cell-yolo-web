@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Split } from 'lucide-vue-next'
 import '@/assets/styles/colors.css'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -100,7 +101,7 @@ onMounted(() => {
 
 <template>
   <div class="compare-card">
-    <h3>模型效果对比</h3>
+    <h3><Split :size="19" />模型效果对比</h3>
     <p class="compare-tip">选择同一个视频下的两个不同模型任务，进入同步帧对比。</p>
 
     <div class="compare-field">
@@ -160,110 +161,19 @@ onMounted(() => {
 
 <style scoped>
 .compare-card {
-  padding: 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: var(--bg-card);
-  height: 100%;
+  display: grid;
+  gap: 12px 18px;
+  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
 }
-
-:global(:root:not(.dark)) .compare-card {
-  border-color: var(--border-color-light);
-  background: var(--bg-card-light);
-}
-
-.compare-card h3 {
-  margin: 0;
-  font-size: 1rem;
-  color: var(--text-primary);
-}
-
-:global(:root:not(.dark)) .compare-card h3 {
-  color: var(--text-primary-light);
-}
-
-.compare-tip {
-  margin: 0.5rem 0 1rem 0;
-  font-size: 0.875rem;
-  color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .compare-tip {
-  color: var(--text-muted-light);
-}
-
-.compare-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-bottom: 0.75rem;
-}
-
-.compare-field label {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .compare-field label {
-  color: var(--text-primary-light);
-}
-
-.compare-select {
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .compare-select {
-  border-color: var(--border-color-light);
-  background: var(--bg-input-light);
-  color: var(--text-primary-light);
-}
-
-.compare-select:focus {
-  outline: none;
-  border-color: var(--accent-blue);
-}
-
-.compare-hint-text,
-.compare-warning-text {
-  margin: 0.25rem 0;
-  font-size: 0.8rem;
-}
-
-.compare-hint-text {
-  color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .compare-hint-text {
-  color: var(--text-muted-light);
-}
-
-.compare-warning-text {
-  color: var(--danger-light);
-}
-
-.btn-start-compare {
-  margin-top: 0.75rem;
-  width: 100%;
-  padding: 0.65rem 0.9rem;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--accent-blue);
-  color: #fff;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-start-compare:hover:not(:disabled) {
-  background: var(--accent-blue-hover);
-}
-
-.btn-start-compare:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
+h3 { font-size: 17px; font-weight: 630; display: flex; gap: 8px; align-items: center; }
+h3 svg { color: var(--wb-teal); }
+h3, p { grid-column: 1 / -1; }
+p { font-size: 13px; color: var(--wb-soft); }
+.compare-tip { margin-top: -7px; }
+.compare-field { min-width: 0; }
+label { display: block; margin-bottom: 6px; font-weight: 600; }
+.compare-hint-text, .compare-warning-text { order: 1; overflow-wrap: anywhere; }
+.compare-warning-text { color: var(--warning-light); }
+@media (max-width: 1080px) { .compare-card { grid-template-columns: minmax(0, 1fr); } }
 </style>

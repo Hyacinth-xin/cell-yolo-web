@@ -138,7 +138,7 @@ const chartImageVariantA = ref<'wide' | 'square' | ''>('')
 const chartImageVariantB = ref<'wide' | 'square' | ''>('')
 
 const featureOptions = [
-  { label: '面积', value: 'area' },
+  { label: '外接框面积', value: 'area' },
   { label: '速度', value: 'speed' },
   { label: '迁移速度', value: 'migration_speed' },
 ]
@@ -1316,7 +1316,7 @@ watch([recordA, recordB], () => {
                   <tr>
                     <th>细胞ID</th>
                     <th>位置 (X, Y)</th>
-                    <th>面积</th>
+                    <th>外接框面积</th>
                     <th>速度</th>
                     <th>方向 (VX, VY)</th>
                   </tr>
@@ -1355,7 +1355,7 @@ watch([recordA, recordB], () => {
                   <tr>
                     <th>细胞ID</th>
                     <th>位置 (X, Y)</th>
-                    <th>面积</th>
+                    <th>外接框面积</th>
                     <th>速度</th>
                     <th>方向 (VX, VY)</th>
                   </tr>
@@ -1546,7 +1546,7 @@ watch([recordA, recordB], () => {
                 <label>着色</label>
                 <select v-model="chartConfigDraft.colorBy">
                   <option value="cell_id">细胞ID</option>
-                  <option value="area">面积</option>
+                  <option value="area">外接框面积</option>
                   <option value="speed">速度</option>
                 </select>
               </div>
@@ -1598,20 +1598,11 @@ watch([recordA, recordB], () => {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .compare-result-panel {
-  background: var(--bg-main-light);
-}
-
 .result-header {
   padding: 1.5rem 2rem;
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-color);
   transition: background 0.3s, border-color 0.3s;
-}
-
-:global(:root:not(.dark)) .result-header {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
 }
 
 .header-content {
@@ -1637,20 +1628,9 @@ watch([recordA, recordB], () => {
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .btn-back {
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-back:hover {
   background: var(--bg-hover);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-back:hover {
-  background: var(--bg-main-light);
-  border-color: var(--text-disabled-light);
 }
 
 .btn-back svg {
@@ -1670,10 +1650,6 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .header-title h2 {
-  color: var(--text-primary-light);
-}
-
 .header-subtitle {
   font-size: 0.875rem;
   color: var(--text-muted);
@@ -1685,10 +1661,6 @@ watch([recordA, recordB], () => {
   margin: 0.35rem 0 0;
   font-size: 0.8rem;
   color: var(--accent-blue);
-}
-
-:global(:root:not(.dark)) .header-subtitle {
-  color: var(--text-muted-light);
 }
 
 .result-content {
@@ -1703,7 +1675,7 @@ watch([recordA, recordB], () => {
 
 .image-compare-wrapper {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   gap: 1rem;
   margin-bottom: 1rem;
 }
@@ -1716,10 +1688,6 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .image-panel h3 {
-  color: var(--text-primary-light);
-}
-
 .image-container {
   flex: 1;
   background: var(--bg-main);
@@ -1728,11 +1696,6 @@ watch([recordA, recordB], () => {
   overflow: hidden;
   transition: border-color 0.3s;
   min-height: 400px;
-}
-
-:global(:root:not(.dark)) .image-container {
-  background: var(--bg-main-light);
-  border-color: var(--border-color-light);
 }
 
 .image-wrapper {
@@ -1762,20 +1725,12 @@ watch([recordA, recordB], () => {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .image-placeholder {
-  background: var(--alpha-toast-light);
-}
-
 .image-placeholder .placeholder-icon {
   width: 64px;
   height: 64px;
   color: var(--text-muted);
   margin-bottom: 1rem;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .image-placeholder .placeholder-icon {
-  color: var(--text-disabled-light);
 }
 
 .image-placeholder .placeholder-text {
@@ -1785,19 +1740,11 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .image-placeholder .placeholder-text {
-  color: var(--text-primary-light);
-}
-
 .image-divider {
   width: 1px;
   background: var(--border-color);
   align-self: stretch;
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .image-divider {
-  background: var(--border-color-light);
 }
 
 .image-controls {
@@ -1808,11 +1755,6 @@ watch([recordA, recordB], () => {
   border: 1px solid var(--border-color);
   border-radius: 6px;
   transition: background 0.3s, border-color 0.3s;
-}
-
-:global(:root:not(.dark)) .image-controls {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
 }
 
 .btn-control {
@@ -1832,20 +1774,9 @@ watch([recordA, recordB], () => {
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .btn-control {
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-control:hover {
   background: var(--bg-hover);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-control:hover {
-  background: var(--bg-main-light);
-  border-color: var(--text-disabled-light);
 }
 
 .btn-control svg {
@@ -1866,10 +1797,6 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .frame-counter {
-  color: var(--text-primary-light);
-}
-
 .frame-input {
   width: 50px;
   padding: 0.25rem 0.375rem;
@@ -1884,18 +1811,7 @@ watch([recordA, recordB], () => {
   outline: none;
 }
 
-:global(:root:not(.dark)) .frame-input {
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .frame-input:focus {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px var(--alpha-focus-ring);
-}
-
-:global(:root:not(.dark)) .frame-input:focus {
   border-color: var(--accent-blue);
   box-shadow: 0 0 0 2px var(--alpha-focus-ring);
 }
@@ -1904,17 +1820,9 @@ watch([recordA, recordB], () => {
   border-color: var(--border-hover);
 }
 
-:global(:root:not(.dark)) .frame-input:hover:not(:focus) {
-  border-color: var(--border-hover-light);
-}
-
 .frame-separator {
   color: var(--text-disabled);
   font-weight: 400;
-}
-
-:global(:root:not(.dark)) .frame-separator {
-  color: var(--text-muted-light);
 }
 
 .frame-total {
@@ -1922,17 +1830,9 @@ watch([recordA, recordB], () => {
   font-weight: 400;
 }
 
-:global(:root:not(.dark)) .frame-total {
-  color: var(--text-muted-light);
-}
-
 .frame-label {
   color: var(--text-disabled);
   font-weight: 400;
-}
-
-:global(:root:not(.dark)) .frame-label {
-  color: var(--text-muted-light);
 }
 
 .chart-section {
@@ -1947,13 +1847,9 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .chart-section h3 {
-  color: var(--text-primary-light);
-}
-
 .chart-wrapper {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   gap: 1rem;
   align-items: start;
 }
@@ -1981,12 +1877,6 @@ watch([recordA, recordB], () => {
   padding: 0 0.75rem;
 }
 
-:global(:root:not(.dark)) .chart-type-select {
-  border-color: var(--border-color-light);
-  background: var(--bg-card-light);
-  color: var(--text-primary-light);
-}
-
 .chart-panel h4 {
   font-size: 1rem;
   font-weight: 600;
@@ -1995,19 +1885,11 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .chart-panel h4 {
-  color: var(--text-primary-light);
-}
-
 .chart-divider {
   width: 1px;
   background: var(--border-color);
   align-self: stretch;
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .chart-divider {
-  background: var(--border-color-light);
 }
 
 .chart-placeholder {
@@ -2155,15 +2037,9 @@ watch([recordA, recordB], () => {
 }
 
 .btn-primary {
-  background: var(--accent-blue);
+  background: var(--wb-button);
   color: #fff;
   border-color: var(--accent-blue);
-}
-
-:global(:root:not(.dark)) .chart-placeholder {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-  color: var(--text-muted-light);
 }
 
 .cell-detail-section {
@@ -2178,13 +2054,9 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .cell-detail-section h3 {
-  color: var(--text-primary-light);
-}
-
 .cell-detail-wrapper {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   gap: 1rem;
   min-height: 400px;
 }
@@ -2202,19 +2074,11 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .cell-detail-panel h4 {
-  color: var(--text-primary-light);
-}
-
 .cell-detail-divider {
   width: 1px;
   background: var(--border-color);
   align-self: stretch;
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .cell-detail-divider {
-  background: var(--border-color-light);
 }
 
 .cell-detail-placeholder {
@@ -2232,22 +2096,12 @@ watch([recordA, recordB], () => {
   transition: background 0.3s, border-color 0.3s;
 }
 
-:global(:root:not(.dark)) .cell-detail-placeholder {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-  color: var(--text-muted-light);
-}
-
 .placeholder-icon {
   width: 64px;
   height: 64px;
   margin: 0 auto 1rem;
   color: var(--border-color);
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .placeholder-icon {
-  color: var(--border-color-light);
 }
 
 .chart-placeholder > p,
@@ -2258,19 +2112,10 @@ watch([recordA, recordB], () => {
   transition: color 0.3s;
 }
 
-:global(:root:not(.dark)) .chart-placeholder > p,
-:global(:root:not(.dark)) .cell-detail-placeholder > p {
-  color: var(--text-primary-light);
-}
-
 .placeholder-hint {
   font-size: 0.875rem !important;
   color: var(--text-disabled) !important;
   transition: color 0.3s;
-}
-
-:global(:root:not(.dark)) .placeholder-hint {
-  color: var(--text-disabled-light) !important;
 }
 
 /* 滚动条样式 */
@@ -2283,27 +2128,15 @@ watch([recordA, recordB], () => {
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .result-content::-webkit-scrollbar-track {
-  background: var(--bg-main-light);
-}
-
 .result-content::-webkit-scrollbar-thumb {
   background: var(--border-color);
   border-radius: 5px;
   transition: background 0.3s;
 }
 
-:global(:root:not(.dark)) .result-content::-webkit-scrollbar-thumb {
-  background: var(--border-color-light);
-}
-
 .result-content::-webkit-scrollbar-thumb:hover {
   background: var(--border-hover);
   transition: background 0.3s;
-}
-
-:global(:root:not(.dark)) .result-content::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover-light);
 }
 
 /* 无数据状态 */
@@ -2320,19 +2153,10 @@ watch([recordA, recordB], () => {
   height: 400px; /* 固定高度 */
 }
 
-:global(:root:not(.dark)) .no-cells-state {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-}
-
 .no-cells-icon {
   width: 64px;
   height: 64px;
   color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .no-cells-icon {
-  color: var(--text-disabled-light);
 }
 
 .no-cells-state > p {
@@ -2341,17 +2165,9 @@ watch([recordA, recordB], () => {
   font-size: 1rem;
 }
 
-:global(:root:not(.dark)) .no-cells-state > p {
-  color: var(--text-primary-light);
-}
-
 .no-cells-state .placeholder-hint {
   font-size: 0.875rem;
   color: var(--text-disabled) !important;
-}
-
-:global(:root:not(.dark)) .no-cells-state .placeholder-hint {
-  color: var(--text-disabled-light) !important;
 }
 
 /* 细胞表格容器 - 固定高度，内部滚动 */
@@ -2361,11 +2177,6 @@ watch([recordA, recordB], () => {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 8px;
-}
-
-:global(:root:not(.dark)) .cells-table-container {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
 }
 
 /* 细胞表格 */
@@ -2391,30 +2202,15 @@ watch([recordA, recordB], () => {
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .cells-table th {
-  background: var(--bg-hover);
-  border-bottom-color: var(--border-color-light);
-  color: var(--text-muted-light);
-}
-
 .cells-table td {
   padding: 0.625rem 1rem;
-  border-bottom: 1px solid var(--bg-input);
+  border-bottom: 1px solid var(--wb-line);
   color: var(--text-secondary);
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .cells-table td {
-  border-bottom-color: var(--border-color-light);
-  color: var(--text-primary-light);
-}
-
 .cells-table tbody tr:hover {
   background: var(--bg-main);
-}
-
-:global(:root:not(.dark)) .cells-table tbody tr:hover {
-  background: var(--bg-main-light);
 }
 
 .cells-table .cell-id {
@@ -2445,4 +2241,17 @@ watch([recordA, recordB], () => {
   background: var(--bg-main);
 }
 
+.compare-result-panel { height: 100dvh; color: var(--wb-fg); }
+.header-content, .image-controls, .chart-config-row { flex-wrap: wrap; }
+.header-title { min-width: 0; overflow-wrap: anywhere; }
+.image-panel, .chart-panel, .cell-detail-panel { min-width: 0; }
+.image-container, .image-controls, .cells-table-container { border-radius: 12px; }
+.result-content { padding: var(--wb-gap); }
+.cells-table th { background: var(--wb-bg); }
+.chart-type-select { max-width: 100%; }
+@media (max-width: 925px) {
+  .image-compare-wrapper, .cell-detail-wrapper, .chart-wrapper { grid-template-columns: minmax(0, 1fr); }
+  .cell-detail-divider, .image-divider, .chart-divider { display: none; }
+  .result-header { padding: 12px 16px; max-height: 33dvh; overflow: auto; }
+}
 </style>
