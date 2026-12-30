@@ -76,65 +76,36 @@ const getToastClass = (type: 'success' | 'error' | 'info' | 'warning') => {
   border-radius: 8px;
   box-shadow: var(--shadow-md);
   pointer-events: auto;
-  min-width: 320px;
-  max-width: 420px;
+  min-width: min(320px, 88vw);
+  max-width: min(420px, 90vw);
   cursor: pointer;
   border: 1px solid transparent;
   transition: all 0.3s;
 }
 
-:global(:root:not(.dark)) .toast-item {
-  background: var(--bg-toast-light);
-  box-shadow: var(--shadow-md-light);
-}
-
 .toast-success {
   border-color: var(--success);
-  background: color-mix(in srgb, var(--success-bg) 80%, transparent);
-}
-
-:global(:root:not(.dark)) .toast-success {
-  border-color: var(--success-light);
-  background: linear-gradient(135deg, rgba(76, 175, 80, 0.1) 0%, var(--bg-toast-light) 100%);
+  background: var(--success-bg);
 }
 
 .toast-error {
   border-color: var(--danger);
-  background: color-mix(in srgb, var(--danger-bg) 80%, transparent);
-}
-
-:global(:root:not(.dark)) .toast-error {
-  border-color: var(--danger-hover);
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, var(--bg-toast-light) 100%);
+  background: var(--danger-bg);
 }
 
 .toast-warning {
   border-color: var(--warning);
-  background: color-mix(in srgb, var(--warning-bg) 80%, transparent);
-}
-
-:global(:root:not(.dark)) .toast-warning {
-  border-color: var(--warning-hover);
-  background: linear-gradient(135deg, rgba(255, 152, 0, 0.1) 0%, var(--bg-toast-light) 100%);
+  background: var(--warning-bg);
 }
 
 .toast-info {
   border-color: var(--accent-info);
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, var(--bg-toast) 100%);
-}
-
-:global(:root:not(.dark)) .toast-info {
-  border-color: var(--accent-blue);
-  background: linear-gradient(135deg, rgba(33, 150, 243, 0.1) 0%, var(--bg-toast-light) 100%);
+  background: var(--wb-paper);
 }
 
 .toast-item:hover {
   transform: translateX(-4px);
   box-shadow: var(--shadow-lg);
-}
-
-:global(:root:not(.dark)) .toast-item:hover {
-  box-shadow: var(--shadow-lg-light);
 }
 
 .toast-icon {
@@ -152,32 +123,16 @@ const getToastClass = (type: 'success' | 'error' | 'info' | 'warning') => {
   color: var(--success);
 }
 
-:global(:root:not(.dark)) .toast-success .toast-icon {
-  color: var(--success-light);
-}
-
 .toast-error .toast-icon {
   color: var(--danger);
-}
-
-:global(:root:not(.dark)) .toast-error .toast-icon {
-  color: var(--danger-hover);
 }
 
 .toast-warning .toast-icon {
   color: var(--warning);
 }
 
-:global(:root:not(.dark)) .toast-warning .toast-icon {
-  color: var(--warning-hover);
-}
-
 .toast-info .toast-icon {
   color: var(--accent-info);
-}
-
-:global(:root:not(.dark)) .toast-info .toast-icon {
-  color: var(--accent-blue);
 }
 
 .toast-message {
@@ -185,10 +140,6 @@ const getToastClass = (type: 'success' | 'error' | 'info' | 'warning') => {
   color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.5;
-}
-
-:global(:root:not(.dark)) .toast-message {
-  color: var(--text-primary-light);
 }
 
 .toast-close {
@@ -205,18 +156,9 @@ const getToastClass = (type: 'success' | 'error' | 'info' | 'warning') => {
   flex-shrink: 0;
 }
 
-:global(:root:not(.dark)) .toast-close {
-  color: var(--text-disabled-light);
-}
-
 .toast-close:hover {
   background: var(--alpha-hover);
   color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .toast-close:hover {
-  background: var(--alpha-hover-light);
-  color: var(--text-primary-light);
 }
 
 /* 过渡动画 */

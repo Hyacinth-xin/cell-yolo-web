@@ -22,8 +22,7 @@ const pathStatusText = computed(() => {
     return '当前：已自定义路径'
   }
 
-  const userSegment = username.value.trim() || '{用户名}'
-  return `当前：使用默认路径（项目根目录/.user-storage/${userSegment}/...）`
+  return '当前：使用程序分配的默认目录'
 })
 
 // 加载状态
@@ -121,7 +120,7 @@ function goToLogin() {
 </script>
 
 <template>
-  <div class="register-container">
+  <div class="register-container account-page">
     <!-- 主题切换按钮 -->
     <button class="theme-toggle" title="切换主题" @click="toggleTheme">
       <svg
@@ -150,32 +149,33 @@ function goToLogin() {
       </svg>
     </button>
 
-    <div class="register-card">
+    <div class="register-card account-card">
+      <div class="brand">
+        <img src="@/assets/cellscope.png" alt="" />
+        <strong>慧眼识胞<small>CELLSCOPE</small></strong>
+      </div>
       <form @submit="handleSubmit">
         <h2>用户注册</h2>
 
         <!-- 错误消息 -->
-        <div v-if="errorMessage" class="error-message">
+        <div v-if="errorMessage" class="error-message" role="alert">
           {{ errorMessage }}
         </div>
 
-        <div class="input-box">
-          <input type="text" v-model="username" required :disabled="isLoading">
+        <label class="input-box">
           <span>用户名</span>
-          <i></i>
-        </div>
+          <input type="text" v-model="username" autocomplete="username" required :disabled="isLoading">
+        </label>
 
-        <div class="input-box">
-          <input type="password" v-model="password" required :disabled="isLoading">
+        <label class="input-box">
           <span>密码（至少6位）</span>
-          <i></i>
-        </div>
+          <input type="password" v-model="password" autocomplete="new-password" required :disabled="isLoading">
+        </label>
 
-        <div class="input-box">
-          <input type="password" v-model="confirmPassword" required :disabled="isLoading">
+        <label class="input-box">
           <span>确认密码</span>
-          <i></i>
-        </div>
+          <input type="password" v-model="confirmPassword" autocomplete="new-password" required :disabled="isLoading">
+        </label>
 
         <div class="path-settings">
           <button
@@ -190,20 +190,18 @@ function goToLogin() {
             {{ pathStatusText }}
           </p>
           <p v-if="!showPathSettings" class="path-settings-hint">
-            默认会在项目根目录下为当前用户自动创建被 gitignore 忽略的存储目录。
+            路径留空时，系统会为此账号自动创建独立的模型和任务目录。登录后可在设置中查看位置。
           </p>
           <template v-if="showPathSettings">
-            <div class="input-box path-input-box">
-              <input type="text" v-model="modelBasePath" :disabled="isLoading">
+            <label class="input-box path-input-box">
               <span>模型存储路径（留空使用默认）</span>
-              <i></i>
-            </div>
+              <input type="text" v-model="modelBasePath" :disabled="isLoading">
+            </label>
 
-            <div class="input-box path-input-box">
-              <input type="text" v-model="outputBasePath" :disabled="isLoading">
+            <label class="input-box path-input-box">
               <span>任务存储路径（留空使用默认）</span>
-              <i></i>
-            </div>
+              <input type="text" v-model="outputBasePath" :disabled="isLoading">
+            </label>
           </template>
         </div>
 
@@ -219,282 +217,4 @@ function goToLogin() {
   </div>
 </template>
 
-<style scoped>
-.register-container {
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: linear-gradient(45deg, var(--login-bg-gradient-start), var(--login-bg-gradient-end));
-  position: relative;
-  padding: 20px;
-}
-
-/* 主题切换按钮 */
-.theme-toggle {
-  position: absolute;
-  top: 2rem;
-  right: 2rem;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-tertiary);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-}
-
-.theme-toggle:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-hover);
-  transform: scale(1.05);
-}
-
-.theme-toggle:active {
-  transform: scale(0.95);
-}
-
-.theme-icon {
-  width: 24px;
-  height: 24px;
-  transition: all 0.3s ease;
-}
-
-/* 注册卡片 */
-.register-card {
-  position: relative;
-  padding: 50px;
-  background: var(--login-card-bg);
-  box-shadow: var(--login-card-shadow);
-  max-width: 500px;
-  width: 100%;
-}
-
-.register-card::before {
-  content: "";
-  position: absolute;
-  left: -20px;
-  top: 0;
-  width: 20px;
-  height: 100%;
-  background: var(--login-border-before);
-  transform: skewY(45deg);
-  transform-origin: bottom right;
-}
-
-.register-card::after {
-  content: "";
-  position: absolute;
-  top: -20px;
-  left: 0;
-  height: 20px;
-  width: 100%;
-  background: var(--login-border-after);
-  transform: skewX(45deg);
-  transform-origin: bottom right;
-}
-
-/* 表单样式 */
-.register-card form {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-}
-
-.register-card h2 {
-  color: var(--text-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  margin-bottom: 20px;
-  font-size: 1.5rem;
-}
-
-/* 错误消息 */
-.error-message {
-  width: 100%;
-  padding: 12px;
-  margin-bottom: 20px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 8px;
-  color: #ef4444;
-  font-size: 0.9em;
-  text-align: center;
-  animation: shake 0.5s ease-in-out;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
-}
-
-/* 输入框 */
-.register-card .input-box {
-  position: relative;
-  width: 100%;
-  margin-top: 30px;
-}
-
-.register-card .input-box input {
-  position: relative;
-  padding: 8px 10px;
-  border: none;
-  outline: none;
-  width: 100%;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 1.1em;
-  letter-spacing: 0.1em;
-  z-index: 2;
-}
-
-.register-card .input-box span {
-  position: absolute;
-  left: 0;
-  padding: 10px 0;
-  pointer-events: none;
-  font-size: 1em;
-  transition: 0.5s;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  text-transform: uppercase;
-}
-
-.register-card .input-box input:valid ~ span,
-.register-card .input-box input:focus ~ span {
-  color: var(--text-primary);
-  font-size: 0.85em;
-  transform: translateY(-32px);
-}
-
-.register-card .input-box i {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 3px;
-  background: var(--login-input-line-gradient);
-  transform-origin: 0.5s;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.register-card .input-box input:valid ~ i,
-.register-card .input-box input:focus ~ i {
-  height: 100%;
-  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
-}
-
-.register-card .input-box input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.path-settings {
-  width: 100%;
-  margin-top: 24px;
-}
-
-.path-settings-toggle {
-  width: 100%;
-  height: 42px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-input);
-  color: var(--text-primary);
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  transition: all 0.2s;
-}
-
-.path-settings-toggle:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-hover);
-}
-
-.path-settings-toggle:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.path-settings-hint {
-  margin: 10px 4px 0;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-
-.path-settings-status {
-  margin: 10px 4px 0;
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
-.path-input-box {
-  margin-top: 18px;
-}
-
-/* 链接 */
-.register-card .links {
-  position: relative;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
-}
-
-.register-card .links a {
-  text-decoration: none;
-  color: var(--login-link-primary);
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  font-size: 0.75em;
-  transition: color 0.2s;
-}
-
-.register-card .links a:hover {
-  color: var(--login-link-secondary);
-}
-
-/* 注册按钮 */
-.register-card .input-box input[type="submit"] {
-  background: var(--accent-blue);
-  cursor: pointer;
-  font-weight: 600;
-  transition: background 0.2s;
-}
-
-.register-card .input-box input[type="submit"]:hover {
-  background: var(--accent-blue-hover);
-}
-
-.register-card .input-box input[type="submit"]:active {
-  background: var(--accent-blue);
-}
-
-.register-card .input-box input[type="submit"]:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* 响应式设计 */
-@media (max-width: 600px) {
-  .register-card {
-    padding: 30px;
-  }
-
-  .register-card .input-box {
-    width: 100%;
-  }
-}
-</style>
+<style scoped src="./account.css"></style>

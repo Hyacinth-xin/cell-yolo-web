@@ -1,0 +1,51 @@
+.account-page {
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  background: var(--wb-bg);
+  padding: 60px 16px 40px;
+  color: var(--wb-fg);
+}
+.theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 22px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--wb-paper);
+  color: var(--wb-teal);
+  border: 1px solid var(--wb-line);
+  cursor: pointer;
+}
+.theme-icon { width: 20px; height: 20px; }
+.account-card {
+  width: min(100%, 426px);
+  padding: clamp(20px, 3.5vw, 36px);
+  background: var(--wb-paper);
+  border: 1px solid var(--wb-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}
+.register-card { width: min(100%, 500px); }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.brand img { width: 52px; }
+:global(.dark .account-card .brand img) { filter: invert(1); }
+.brand strong { font-size: 22px; font-weight: 620; line-height: 1.3; }
+.brand small { display: block; letter-spacing: 2.6px; font-size: 10px; color: var(--wb-teal); font-weight: 650; }
+h2 { font-size: 20px; font-weight: 620; padding-top: 20px; border-top: 1px solid var(--wb-line); }
+.input-box { display: grid; gap: 6px; margin-top: 15px; font-size: 14px; color: var(--wb-ink); }
+input { display: block; min-width: 0; width: 100%; height: 43px; border: 1px solid var(--wb-field); border-radius: 8px; padding: 8px 12px; background: var(--wb-paper); color: var(--wb-fg); }
+input:focus { border-color: var(--wb-teal); outline: 3px solid var(--alpha-focus-ring); }
+input[type=submit] { background: var(--wb-button); border: none; color: white; cursor: pointer; font-weight: 600; }
+input[type=submit]:hover { background: var(--wb-button-hover); }
+:disabled { opacity: .6; cursor: wait; }
+.links { display: flex; justify-content: space-between; margin-top: 14px; }
+.links a, .path-settings-toggle { font-size: 14px; color: var(--wb-teal); cursor: pointer; text-decoration: none; }
+.links a:hover, .path-settings-toggle:hover { text-decoration: underline; }
+.error-message { padding: 10px 12px; margin-top: 12px; background: var(--danger-bg); color: var(--danger-light); font-size: 14px; border-radius: 8px; overflow-wrap: anywhere; }
+.path-settings { margin-top: 18px; background: var(--wb-bg); padding: 12px 14px; border-radius: 8px; }
+.path-settings p { font-size: 13px; color: var(--wb-soft); margin-top: 5px; overflow-wrap: anywhere; }

@@ -375,11 +375,11 @@ function resetSort() {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--bg-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 10040;
   backdrop-filter: blur(4px);
 }
 
@@ -394,11 +394,6 @@ function resetSort() {
   flex-direction: column;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   animation: modalIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-:global(:root:not(.dark)) .sort-modal {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
 }
 
 @keyframes modalIn {
@@ -420,10 +415,6 @@ function resetSort() {
   border-bottom: 1px solid var(--border-color);
 }
 
-:global(:root:not(.dark)) .sort-header {
-  border-color: var(--border-color-light);
-}
-
 .sort-title {
   display: flex;
   align-items: center;
@@ -432,10 +423,6 @@ function resetSort() {
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
-}
-
-:global(:root:not(.dark)) .sort-title {
-  color: var(--text-primary-light);
 }
 
 .sort-icon {
@@ -457,12 +444,6 @@ function resetSort() {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-:global(:root:not(.dark)) .btn-close {
-  background: var(--bg-record-hover-light);
-  border-color: var(--border-tertiary-light);
-  color: var(--text-secondary-light);
 }
 
 .btn-close:hover {
@@ -495,19 +476,9 @@ function resetSort() {
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .sort-row {
-  background: var(--bg-record-light);
-  border-color: var(--border-color-light);
-}
-
 .sort-row:hover {
   background: var(--bg-record-hover);
   border-color: var(--border-tertiary);
-}
-
-:global(:root:not(.dark)) .sort-row:hover {
-  background: var(--bg-record-hover-light);
-  border-color: var(--border-tertiary-light);
 }
 
 .sort-priority {
@@ -522,7 +493,7 @@ function resetSort() {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--accent-blue);
+  background: var(--wb-button);
   color: white;
   font-size: 0.75rem;
   font-weight: 600;
@@ -545,10 +516,6 @@ function resetSort() {
   flex-shrink: 0;
 }
 
-:global(:root:not(.dark)) .field-icon {
-  color: var(--text-muted-light);
-}
-
 .field-select {
   flex: 1;
   height: 32px;
@@ -566,12 +533,6 @@ function resetSort() {
   background-position: right 0.5rem center;
   background-size: 16px;
   padding-right: 2rem;
-}
-
-:global(:root:not(.dark)) .field-select {
-  background: var(--bg-input-light);
-  color: var(--text-secondary-light);
-  border-color: var(--border-color-light);
 }
 
 .field-select:hover {
@@ -611,12 +572,6 @@ function resetSort() {
   padding-right: 2rem;
 }
 
-:global(:root:not(.dark)) .direction-select {
-  background: var(--bg-input-light);
-  color: var(--text-secondary-light);
-  border-color: var(--border-color-light);
-}
-
 .direction-select:hover {
   border-color: var(--accent-blue);
 }
@@ -632,10 +587,6 @@ function resetSort() {
   height: 14px;
   color: var(--text-muted);
   transition: transform 0.2s;
-}
-
-:global(:root:not(.dark)) .direction-icon {
-  color: var(--text-muted-light);
 }
 
 .direction-icon.icon-asc {
@@ -668,20 +619,10 @@ function resetSort() {
   flex-shrink: 0;
 }
 
-:global(:root:not(.dark)) .btn-move {
-  background: var(--bg-input-light);
-  border-color: var(--border-color-light);
-  color: var(--text-secondary-light);
-}
-
 .btn-move:hover:not(:disabled) {
   background: var(--bg-record-hover);
   border-color: var(--accent-blue);
   color: var(--accent-blue);
-}
-
-:global(:root:not(.dark)) .btn-move:hover:not(:disabled) {
-  background: var(--bg-record-hover-light);
 }
 
 .btn-move:disabled {
@@ -757,10 +698,6 @@ function resetSort() {
   border-top: 1px solid var(--border-color);
 }
 
-:global(:root:not(.dark)) .sort-footer {
-  border-color: var(--border-color-light);
-}
-
 .btn-reset {
   flex: 1;
   padding: 0.625rem 1rem;
@@ -778,20 +715,9 @@ function resetSort() {
   gap: 0.5rem;
 }
 
-:global(:root:not(.dark)) .btn-reset {
-  background: var(--bg-record-hover-light);
-  color: var(--text-secondary-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-reset:hover {
   background: var(--bg-hover);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-reset:hover {
-  background: var(--bg-main-light);
-  border-color: var(--text-disabled-light);
 }
 
 .btn-reset svg {
@@ -802,7 +728,7 @@ function resetSort() {
 .btn-apply {
   flex: 1;
   padding: 0.625rem 1rem;
-  background: var(--accent-blue);
+  background: var(--wb-button);
   color: white;
   border: none;
   border-radius: 8px;
@@ -831,25 +757,13 @@ function resetSort() {
   background: var(--bg-card);
 }
 
-:global(:root:not(.dark)) .sort-content::-webkit-scrollbar-track {
-  background: var(--bg-card-light);
-}
-
 .sort-content::-webkit-scrollbar-thumb {
   background: var(--border-color);
   border-radius: 4px;
 }
 
-:global(:root:not(.dark)) .sort-content::-webkit-scrollbar-thumb {
-  background: var(--border-color-light);
-}
-
 .sort-content::-webkit-scrollbar-thumb:hover {
   background: var(--border-hover);
-}
-
-:global(:root:not(.dark)) .sort-content::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover-light);
 }
 
 /* 过渡动画 */

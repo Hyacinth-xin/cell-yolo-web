@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAnalysisStore } from '@/stores/analysisStore'
 import { useUserStore } from '@/stores/userStore'
 import CellTrackingView from '../views/home/CellTrackingView.vue'
 import UploadView from '../views/analysis/UploadView.vue'
@@ -54,6 +55,21 @@ const router = createRouter({
       component: ResourceView,
     },
     {
+      path: '/projects',
+      name: 'projects',
+      component: () => import('../views/workspace/ProjectsView.vue'),
+    },
+    {
+      path: '/lab',
+      name: 'lab',
+      component: () => import('../views/workspace/LabView.vue'),
+    },
+    {
+      path: '/storage',
+      name: 'storage',
+      component: () => import('../views/storage/StorageView.vue'),
+    },
+    {
       path: '/compare',
       name: 'compare',
       component: CompareView,
@@ -82,36 +98,20 @@ const router = createRouter({
   ],
 })
 
-// 全局路由守卫
-router.beforeEach((to, _from, next) => {
-  const userStore = useUserStore()
-
-  // 如果访问的是根路径，根据登录状态重定向
-  if (to.path === '/') {
-    if (userStore.currentUser) {
-      next('/cellTracking')
-    } else {
-      next('/login')
-    }
-    return
+// localStorage 只缓存显示信息，页面访问由当前服务端会话确认。
+router.beforeEach(async (to) => {
+  const user = useUserStore()
+  if (to.name === 'login' || to.name === 'register') return true
+  const previous = user.currentUser?.id
+  try {
+    await user.refreshSession()
+  } catch {
+    user.logout()
   }
-
-  // 允许未登录用户访问登录页和注册页
-  const publicRoutes = ['/login', '/register']
-
-  // 如果用户未登录且不是公开页面，重定向到登录页
-  if (!userStore.currentUser && !publicRoutes.includes(to.path)) {
-    next('/login')
-    return
-  }
-
-  // 如果用户已登录且访问登录页或注册页，重定向到主页
-  if (userStore.currentUser && publicRoutes.includes(to.path)) {
-    next('/cellTracking')
-    return
-  }
-
-  next()
+  if (previous !== user.currentUser?.id) useAnalysisStore().resetHistory()
+  if (!user.currentUser) return '/login'
+  if (to.name === 'lab' && !user.lab.access) return '/cellTracking'
+  return true
 })
 
 export default router

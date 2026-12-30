@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, computed, onUnmounted } from 'vue'
+import { assistantDock } from '@/components/ai/assistantDock'
+import { useMediaQuery } from '@vueuse/core'
 import { useRouter, useRoute } from 'vue-router'
-import { useAnalysisStore, type AnalysisRecord } from '@/stores/analysisStore'
+import { HardDrive, Folders, UsersRound } from 'lucide-vue-next'
+import { useAnalysisStore, type AnalysisRecord, type AnalysisStatus } from '@/stores/analysisStore'
 import { useUserStore } from '@/stores/userStore'
 import { useAIStore } from '@/stores/aiStore'
 import { useToast } from '@/composables/useToast'
@@ -19,7 +22,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   selectRecord: [record: AnalysisRecord]
+  storageChanged: []
 }>()
+
+function bindAssistantDock(node: unknown) {
+  assistantDock.value = node instanceof HTMLElement ? node : null
+}
 
 const store = useAnalysisStore()
 const userStore = useUserStore()
@@ -29,16 +37,22 @@ const route = useRoute()
 const { showToast } = useToast()
 
 // 连接状态
+const statusLabels: Record<AnalysisStatus, string> = {
+  uploading: '上传中',
+  pending: '等待中',
+  processing: '分析中',
+  failed: '失败',
+  unavailable: '结果不可用',
+  completed: '已完成',
+}
 const isConnected = ref(true)
 let connectionCheckInterval: number | null = null
+let disposed = false
 
 // 检查后端连接状态
 async function checkConnection() {
   try {
-    // 尝试调用一个简单的 API 来检查连接
-    // 传递用户名参数，避免返回所有用户的大量数据
-    const params = userStore.currentUser?.username ? { username: userStore.currentUser.username } : {}
-    await axios.get('/api/tasks/', { params, timeout: 3000 })
+    await axios.get('/api/test/', { timeout: 3000 })
     isConnected.value = true
   } catch (error) {
     isConnected.value = false
@@ -65,6 +79,7 @@ onMounted(async () => {
   if (userStore.currentUser) {
     await store.loadHistoryTasks()
   }
+  if (disposed) return
 
   // 如果已登录，根据用户的 dark_mode 设置主题；否则从 localStorage 读取
   if (userStore.currentUser && userStore.currentUser.dark_mode !== undefined) {
@@ -77,11 +92,13 @@ onMounted(async () => {
 
   // 启动连接状态检查
   await checkConnection()
+  if (disposed) return
   connectionCheckInterval = window.setInterval(checkConnection, 10000) // 每10秒检查一次
 })
 
 // 组件卸载时清理定时器
 onUnmounted(() => {
+  disposed = true
   if (connectionCheckInterval !== null) {
     clearInterval(connectionCheckInterval)
     connectionCheckInterval = null
@@ -98,8 +115,8 @@ const showSettingsDialog = ref(false)
 const modelPath = ref('')
 const outputPath = ref('')
 const showFilterDialog = ref(false)
-const isFiltering = ref(false)
-const filteredRecords = ref<AnalysisRecord[]>([])
+const filterConditions = ref<FilterCondition[]>([])
+const isFiltering = computed(() => filterConditions.value.length > 0)
 const showSortDialog = ref(false)
 const sortConditions = ref<SortCondition[]>([
   {
@@ -112,12 +129,25 @@ const sortConditions = ref<SortCondition[]>([
 // 主题切换
 const isDark = ref(true)
 
-// Sidebar 折叠状态
-const isCollapsed = ref(false)
+// 各页分别挂载侧栏，同一标签页内沿用手动展开或收起的选择。
+const collapseKey = 'celltrack.sidebar.collapsed'
+const savedCollapse = sessionStorage.getItem(collapseKey)
+const compact = useMediaQuery('(max-width: 760px)')
+const drawerOpen = ref(false)
+const narrow = useMediaQuery('(max-width: 979px)')
+const desktopPreference = ref(savedCollapse === null ? null : savedCollapse === 'true')
+const isCollapsed = computed(() => compact.value
+  ? !drawerOpen.value
+  : desktopPreference.value ?? narrow.value)
 
 // 切换 sidebar 折叠状态
 function toggleSidebar() {
-  isCollapsed.value = !isCollapsed.value
+  if (compact.value) {
+    drawerOpen.value = !drawerOpen.value
+    return
+  }
+  desktopPreference.value = !isCollapsed.value
+  sessionStorage.setItem(collapseKey, String(isCollapsed.value))
 }
 
 // 应用主题
@@ -168,29 +198,21 @@ function formatDate(date: Date) {
   }).format(date)
 }
 
-function handleRecordClick(record: AnalysisRecord) {
+async function handleRecordClick(record: AnalysisRecord) {
   // 如果在对比模式，触发 select-record 事件
+  drawerOpen.value = false
   if (props.compareMode) {
     emit('selectRecord', record)
     return
   }
 
-  // 如果不在主页，先跳转回主页
-  if (route.path !== '/') {
-    router.push('/').then(() => {
-      store.selectRecord(record.task_id)
-      // 等待 DOM 更新后滚动到顶部
-      nextTick(() => {
-        scrollToTop()
-      })
-    })
-  } else {
-    store.selectRecord(record.task_id)
-    // 等待 DOM 更新后滚动到顶部
-    nextTick(() => {
-      scrollToTop()
-    })
+  if (route.name !== 'cellTracking') {
+    await router.push({ name: 'cellTracking' })
+    if (router.currentRoute.value.name !== 'cellTracking') return
   }
+  store.selectRecord(record.task_id)
+  await nextTick()
+  scrollToTop()
 }
 
 // 滚动到顶部
@@ -211,10 +233,11 @@ async function handleDeleteConfirm() {
   if (taskToDelete.value) {
     try {
       await store.deleteRecord(taskToDelete.value)
-      showToast('任务已成功删除', 'success')
+      emit('storageChanged')
+      showToast('已移入回收站，可在「存储管理」中恢复或永久删除', 'success')
     } catch (error) {
       console.error('删除失败:', error)
-      showToast('删除任务失败', 'error')
+      showToast(error instanceof Error ? error.message : '移除任务失败', 'error')
     } finally {
       taskToDelete.value = null
     }
@@ -267,11 +290,11 @@ async function handleRenameConfirm() {
     })
 
     showToast('任务名称修改成功', 'success')
+    emit('storageChanged')
     // 重新加载任务列表以更新显示
     await store.loadHistoryTasks()
     // 重置筛选状态以显示所有记录
-    isFiltering.value = false
-    filteredRecords.value = []
+    filterConditions.value = []
   } catch (error: any) {
     console.error('修改任务名称失败:', error)
     showToast(error.response?.data?.error || '修改任务名称失败', 'error')
@@ -296,18 +319,13 @@ function handleNewAnalysis() {
 }
 
 function handleResourceManage() {
-  // 清除历史记录选中状态
-  store.clearSelection()
   router.push('/resource-manage')
 }
 
 function handleCompare() {
-  // 清除历史记录选中状态
-  store.clearSelection()
-
   // 如果当前在对比页面，则返回主页；否则进入对比页面
   if (route.path === '/compare') {
-    router.push('/')
+    router.push({ name: 'cellTracking' })
   } else {
     router.push('/compare')
   }
@@ -317,7 +335,14 @@ function handleExport() {
   router.push('/import')
 }
 
-function handleLogout() {
+async function handleLogout() {
+  try {
+    await axios.post('/api/logout/', {}, { timeout: 5000 })
+  } catch {
+    showToast('未能结束服务器会话，请检查连接后重试。', 'error')
+    return
+  }
+  store.resetHistory()
   userStore.logout()
   router.push('/login')
 }
@@ -336,9 +361,6 @@ function handleAIChat() {
 }
 
 async function handleSettingsSave(savedModelPath: string, savedOutputPath: string) {
-  modelPath.value = savedModelPath
-  outputPath.value = savedOutputPath
-
   // 如果已登录，更新数据库
   if (userStore.currentUser) {
     try {
@@ -352,15 +374,20 @@ async function handleSettingsSave(savedModelPath: string, savedOutputPath: strin
       userStore.currentUser.model_base_path = savedModelPath
       userStore.currentUser.output_base_path = savedOutputPath
       localStorage.setItem('currentUser', JSON.stringify(userStore.currentUser))
+      emit('storageChanged')
 
       showToast('设置已保存', 'success')
     } catch (error) {
       console.error('更新路径配置失败:', error)
-      showToast('保存设置失败', 'error')
+      const message = axios.isAxiosError(error) ? error.response?.data?.error : undefined
+      showToast(typeof message === 'string' ? message : '保存设置失败', 'error')
+      return
     }
   } else {
     showToast('设置已保存', 'success')
   }
+  modelPath.value = savedModelPath
+  outputPath.value = savedOutputPath
 }
 
 function handleBrowseModel() {
@@ -396,14 +423,15 @@ function handleSort(conditions: SortCondition[]) {
 
 // 应用筛选
 function handleFilter(conditions: FilterCondition[]) {
-  if (conditions.length === 0) {
-    isFiltering.value = false
-    filteredRecords.value = []
-    return
-  }
+  filterConditions.value = conditions
+  if (conditions.length) showToast(`已筛选出 ${displayRecords.value.length} 条记录`, 'success')
+}
 
-  isFiltering.value = true
-  filteredRecords.value = store.records.filter(record => {
+// 每次轮询、移除或刷新后重新筛选，避免保留旧任务对象。
+const displayRecords = computed(() => {
+  const conditions = filterConditions.value
+  if (!conditions.length) return store.records
+  return store.records.filter(record => {
     return conditions.every(condition => {
       const fieldValue = getFieldValue(record, condition.field)
 
@@ -435,9 +463,7 @@ function handleFilter(conditions: FilterCondition[]) {
       }
     })
   })
-
-  showToast(`已筛选出 ${filteredRecords.value.length} 条记录`, 'success')
-}
+})
 
 // 获取记录字段的值
 function getFieldValue(record: AnalysisRecord, field: string): string | number {
@@ -457,14 +483,6 @@ function getFieldValue(record: AnalysisRecord, field: string): string | number {
   }
 }
 
-// 计算显示的记录列表（应用筛选）
-const displayRecords = computed(() => {
-  if (isFiltering.value) {
-    return filteredRecords.value
-  }
-  return store.records
-})
-
 // 判断是否应用了有效排序（非默认排序）
 const isSorting = computed(() => {
   // 默认排序是单个条件：created_at desc
@@ -482,11 +500,16 @@ const isSorting = computed(() => {
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ collapsed: isCollapsed }">
+  <aside class="sidebar studio" :class="{ collapsed: isCollapsed }">
+    <button v-if="compact && drawerOpen" class="drawer-shade" aria-label="关闭导航" @click="drawerOpen = false" />
     <div class="sidebar-header">
       <div class="header-top">
-        <h1 v-if="!isCollapsed">细胞跟踪分析</h1>
-        <button class="btn-collapse" @click="toggleSidebar" :title="isCollapsed ? '展开侧边栏' : '收起侧边栏'">
+        <h1 v-if="!isCollapsed">
+          <RouterLink to="/cellTracking" class="wordmark" title="返回分析">
+            <img src="@/assets/cellscope.png" alt=""/><span>慧眼识胞<small>CELLSCOPE</small></span>
+          </RouterLink>
+        </h1>
+        <button class="btn-collapse" :aria-expanded="!isCollapsed" @click="toggleSidebar" :title="isCollapsed ? '展开侧边栏' : '收起侧边栏'">
           <svg v-if="!isCollapsed" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
           </svg>
@@ -497,25 +520,25 @@ const isSorting = computed(() => {
       </div>
       <template v-if="!isCollapsed">
         <div class="action-buttons-grid">
-          <button class="btn-new-analysis" @click="handleNewAnalysis">
+          <button class="btn-new-analysis" :aria-current="route.name === 'upload' ? 'page' : undefined" @click="handleNewAnalysis">
             <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
             </svg>
             新建任务
           </button>
-          <button class="btn-manage-resource" @click="handleResourceManage">
+          <button class="btn-manage-resource" :aria-current="route.name === 'resourceManage' ? 'page' : undefined" @click="handleResourceManage">
             <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
             </svg>
             资源管理
           </button>
-          <button class="btn-compare" @click="handleCompare">
+          <button class="btn-compare" :aria-current="route.name === 'compare' ? 'page' : undefined" @click="handleCompare">
             <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
             </svg>
             任务对比
           </button>
-          <button class="btn-export" @click="handleExport">
+          <button class="btn-export" :aria-current="route.name === 'import' ? 'page' : undefined" @click="handleExport">
             <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
             </svg>
@@ -564,11 +587,14 @@ const isSorting = computed(() => {
         </div>
       </div>
       <div class="records-list">
+        <button v-if="store.historyError" type="button" class="history-error" @click="store.loadHistoryTasks()">
+          {{ store.historyError }} 点击重试
+        </button>
         <div
           v-for="record in displayRecords"
           :key="record.task_id"
           class="record-item"
-          :class="{ active: store.selectedId === record.task_id }"
+          :class="{ active: route.name === 'cellTracking' && store.selectedId === record.task_id }"
           @click="handleRecordClick(record)"
         >
           <div class="record-header">
@@ -576,19 +602,11 @@ const isSorting = computed(() => {
             <div class="status-indicator">
               <span class="status-dot" :class="`dot-${record.status}`"></span>
               <span class="record-status" :class="`status-${record.status}`">
-                {{
-                  record.status === 'completed'
-                    ? '已完成'
-                    : record.status === 'processing'
-                      ? '分析中'
-                      : record.status === 'failed'
-                        ? '失败'
-                        : record.status
-                }}
+                {{ statusLabels[record.status] }}
               </span>
             </div>
           </div>
-          <div class="record-video">任务ID: {{ record.task_id }}</div>
+          <div class="record-video" :title="record.task_id">任务ID: {{ record.task_id }}</div>
           <div class="record-footer">
             <span class="record-time">{{ formatDate(record.start_time) }}</span>
             <span class="model-badge">
@@ -613,7 +631,7 @@ const isSorting = computed(() => {
                 class="btn-rename"
                 @click="showRenameInputDialog(record.task_id, $event)"
                 title="重命名任务"
-                :disabled="record.status === 'processing' || isRenaming"
+                :disabled="record.status === 'pending' || record.status === 'processing' || isRenaming"
               >
                 <svg
                   fill="none"
@@ -632,8 +650,8 @@ const isSorting = computed(() => {
               <button
                 class="btn-delete"
                 @click="showDeleteConfirm(record.task_id, $event)"
-                title="删除记录"
-                :disabled="record.status === 'processing'"
+                title="移入回收站"
+                :disabled="record.status === 'pending' || record.status === 'processing'"
               >
                 <svg
                   fill="none"
@@ -658,10 +676,10 @@ const isSorting = computed(() => {
     <!-- 删除确认对话框 -->
     <ConfirmDialog
       v-model:visible="showDeleteDialog"
-      title="删除记录"
-      message="确定要删除这条记录吗？此操作将删除所有相关文件（包括原始视频、处理结果等），且无法恢复。"
-      type="danger"
-      confirm-text="删除"
+      title="移入回收站"
+      message="任务会从历史记录中移除，暂不释放空间。可在「存储管理」中恢复或永久删除。若已开启自动清理，到期后将永久删除。"
+      type="warning"
+      confirm-text="移入回收站"
       cancel-text="取消"
       @confirm="handleDeleteConfirm"
       @cancel="handleDeleteCancel"
@@ -750,13 +768,33 @@ const isSorting = computed(() => {
       @sort="handleSort"
     />
 
+    <RouterLink to="/projects" class="storage-link" title="科研项目" aria-label="科研项目">
+      <Folders :size="18" />
+      <span v-if="!isCollapsed">科研项目</span>
+    </RouterLink>
+    <RouterLink v-if="userStore.lab.access" to="/lab" class="storage-link"
+      title="实验室管理" aria-label="实验室管理">
+      <UsersRound :size="18" />
+      <span v-if="!isCollapsed">实验室管理</span>
+    </RouterLink>
+
+    <RouterLink
+      to="/storage"
+      class="storage-link"
+      title="存储管理与回收站"
+      aria-label="存储管理与回收站"
+    >
+      <HardDrive :size="18" />
+      <span v-if="!isCollapsed">存储管理与回收站</span>
+    </RouterLink>
+
     <!-- 底部状态栏 -->
     <div class="user-panel" v-if="userStore.currentUser && !isCollapsed">
       <div class="user-info">
         <div class="avatar">{{ avatarInitials }}</div>
         <div class="user-meta">
           <div class="user-name">{{ userStore.currentUser.username }}</div>
-          <div class="user-sub">Signed in</div>
+          <div class="user-sub">已登录</div>
         </div>
       </div>
       <!-- 连接状态 -->
@@ -820,6 +858,7 @@ const isSorting = computed(() => {
               ></path>
             </svg>
           </button>
+          <span :ref="bindAssistantDock" class="assistant-dock" aria-hidden="true"></span>
           <button class="btn-logout" title="退出登录" @click="handleLogout">
             <svg
               fill="none"
@@ -886,6 +925,7 @@ const isSorting = computed(() => {
               ></path>
             </svg>
           </button>
+          <span :ref="bindAssistantDock" class="assistant-dock" aria-hidden="true"></span>
           <button class="btn-logout btn-collapsed" title="退出登录" @click="handleLogout">
             <svg
               fill="none"
@@ -951,36 +991,6 @@ const isSorting = computed(() => {
 .sidebar.collapsed {
   width: 70px;
   align-items: center;
-}
-
-:global(:root:not(.dark)) .sidebar {
-  /* 蓝色系 - 新建分析 */
-  --blue-primary: #4d78c7;
-  --blue-dark: #3b61a8;
-  --blue-light: #6d95de;
-  --blue-bg: #d9e4f2;
-  --blue-text: #ffffff;
-
-  /* 青色系 - 管理模型 */
-  --cyan-primary: #3e99ad;
-  --cyan-dark: #2f7d90;
-  --cyan-light: #61b5c7;
-  --cyan-bg: #d8e9ec;
-  --cyan-text: #ffffff;
-
-  /* 紫色系 - 对比分析 */
-  --violet-primary: #8368c8;
-  --violet-dark: #6b55a6;
-  --violet-light: #a089de;
-  --violet-bg: #e5e0ee;
-  --violet-text: #ffffff;
-
-  /* 绿色系 - 导入分析 */
-  --emerald-primary: #47a37f;
-  --emerald-dark: #358364;
-  --emerald-light: #67be9c;
-  --emerald-bg: #d9ece3;
-  --emerald-text: #ffffff;
 }
 
 .sidebar-header {
@@ -1097,18 +1107,6 @@ const isSorting = computed(() => {
   box-shadow: 0 0 0 var(--blue-dark);
 }
 
-:global(:root:not(.dark)) .btn-new-analysis {
-  background: var(--blue-primary);
-  border-color: var(--blue-dark);
-  box-shadow: 0 2px 0 var(--blue-dark);
-}
-
-:global(:root:not(.dark)) .btn-new-analysis:hover {
-  background: var(--blue-dark);
-  border-color: var(--blue-dark);
-  box-shadow: 0 4px 0 #1e40af, 0 6px 12px rgba(37, 99, 235, 0.3);
-}
-
 .btn-new-analysis .icon {
   width: 1.2rem;
   height: 1.2rem;
@@ -1145,18 +1143,6 @@ const isSorting = computed(() => {
 .btn-manage-resource:active {
   transform: translateY(0);
   box-shadow: 0 0 0 var(--cyan-dark);
-}
-
-:global(:root:not(.dark)) .btn-manage-resource {
-  background: linear-gradient(135deg, var(--cyan-primary) 0%, var(--accent-purple) 100%);
-  border-color: var(--cyan-dark);
-  box-shadow: 0 2px 0 var(--cyan-dark);
-}
-
-:global(:root:not(.dark)) .btn-manage-resource:hover {
-  background: linear-gradient(135deg, var(--cyan-dark) 0%, #7c3aed 100%);
-  border-color: var(--cyan-dark);
-  box-shadow: 0 4px 0 #6d28d9, 0 6px 12px rgba(139, 92, 246, 0.3);
 }
 
 .btn-manage-resource .icon {
@@ -1197,18 +1183,6 @@ const isSorting = computed(() => {
   box-shadow: 0 0 0 var(--violet-dark);
 }
 
-:global(:root:not(.dark)) .btn-compare {
-  background: var(--violet-primary);
-  border-color: var(--violet-dark);
-  box-shadow: 0 2px 0 var(--violet-dark);
-}
-
-:global(:root:not(.dark)) .btn-compare:hover {
-  background: var(--violet-dark);
-  border-color: var(--violet-dark);
-  box-shadow: 0 4px 0 #5b21b6, 0 6px 12px rgba(124, 58, 237, 0.3);
-}
-
 .btn-compare .icon {
   width: 1.2rem;
   height: 1.2rem;
@@ -1245,18 +1219,6 @@ const isSorting = computed(() => {
 .btn-export:active {
   transform: translateY(0);
   box-shadow: 0 0 0 var(--emerald-dark);
-}
-
-:global(:root:not(.dark)) .btn-export {
-  background: var(--emerald-primary);
-  border-color: var(--emerald-dark);
-  box-shadow: 0 2px 0 var(--emerald-dark);
-}
-
-:global(:root:not(.dark)) .btn-export:hover {
-  background: var(--emerald-dark);
-  border-color: var(--emerald-dark);
-  box-shadow: 0 4px 0 #065f46, 0 6px 12px rgba(5, 150, 105, 0.3);
 }
 
 .btn-export .icon {
@@ -1322,7 +1284,7 @@ const isSorting = computed(() => {
 }
 
 .btn-filter.active {
-  background: var(--accent-blue);
+  background: var(--wb-button);
   border-color: var(--accent-blue);
   color: white;
 }
@@ -1337,10 +1299,6 @@ const isSorting = computed(() => {
   width: 14px;
   height: 14px;
   color: #60a5fa;
-}
-
-:global(:root:not(.dark)) .btn-filter .filter-icon {
-  color: #2563eb;
 }
 
 .btn-sort {
@@ -1370,7 +1328,7 @@ const isSorting = computed(() => {
 }
 
 .btn-sort.active {
-  background: var(--accent-blue);
+  background: var(--wb-button);
   border-color: var(--accent-blue);
   color: white;
 }
@@ -1385,10 +1343,6 @@ const isSorting = computed(() => {
   width: 14px;
   height: 14px;
   color: #a78bfa;
-}
-
-:global(:root:not(.dark)) .btn-sort .sort-icon {
-  color: #6d28d9;
 }
 
 .records-list {
@@ -1454,17 +1408,27 @@ const isSorting = computed(() => {
   flex-shrink: 0;
 }
 
+.history-error {
+  display: block;
+  padding: 0.6rem;
+  color: var(--danger-light);
+  text-align: left;
+  cursor: pointer;
+}
+
 .dot-completed {
   background: var(--success-light);
   box-shadow: var(--shadow-success);
 }
 
+.dot-pending,
 .dot-processing {
   background: var(--warning);
   box-shadow: var(--shadow-warning);
   animation: pulse-orange 2s ease-in-out infinite;
 }
 
+.dot-unavailable,
 .dot-failed {
   background: var(--danger-light);
   box-shadow: var(--shadow-danger);
@@ -1494,11 +1458,13 @@ const isSorting = computed(() => {
   color: var(--success-light);
 }
 
+.status-pending,
 .status-processing {
   background: var(--warning-bg);
-  color: var(--warning);
+  color: var(--warning-light);
 }
 
+.status-unavailable,
 .status-failed {
   background: var(--danger-bg);
   color: var(--danger-light);
@@ -1532,19 +1498,7 @@ const isSorting = computed(() => {
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .model-badge {
-  background: var(--alpha-badge);
-  border-color: var(--alpha-badge-hover);
-  color: var(--accent-blue);
-}
-
 .model-badge:hover {
-  background: var(--alpha-badge-hover);
-  border-color: var(--alpha-badge-hover);
-  filter: brightness(1.1);
-}
-
-:global(:root:not(.dark)) .model-badge:hover {
   background: var(--alpha-badge-hover);
   border-color: var(--alpha-badge-hover);
   filter: brightness(1.1);
@@ -1554,10 +1508,6 @@ const isSorting = computed(() => {
   width: 12px;
   height: 12px;
   color: #2563eb;
-}
-
-:global(:root:not(.dark)) .model-icon {
-  color: #1d4ed8;
 }
 
 .record-footer {
@@ -1601,10 +1551,6 @@ const isSorting = computed(() => {
   color: #ef4444;
 }
 
-:global(:root:not(.dark)) .btn-delete svg {
-  color: #b91c1c;
-}
-
 /* 任务操作按钮组 */
 .task-actions {
   display: flex;
@@ -1646,235 +1592,7 @@ const isSorting = computed(() => {
   color: #3b82f6;
 }
 
-:global(:root:not(.dark)) .btn-rename svg {
-  color: #1d4ed8;
-}
-
 /* 重命名对话框样式 */
-.rename-dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.2s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.rename-dialog {
-  background: var(--bg-card);
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  min-width: 400px;
-  max-width: 500px;
-  animation: slideUp 0.3s ease;
-}
-
-:global(:root:not(.dark)) .rename-dialog {
-  background: var(--bg-card-light);
-}
-
-@keyframes slideUp {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.rename-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-:global(:root:not(.dark)) .rename-dialog-header {
-  border-color: var(--border-color-light);
-}
-
-.rename-dialog-header h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-:global(:root:not(.dark)) .rename-dialog-header h3 {
-  color: var(--text-primary-light);
-}
-
-.btn-close-rename {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-:global(:root:not(.dark)) .btn-close-rename {
-  color: var(--text-muted-light);
-}
-
-.btn-close-rename:hover {
-  background: var(--bg-input);
-  color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .btn-close-rename:hover {
-  background: var(--bg-input-light);
-  color: var(--text-primary-light);
-}
-
-.btn-close-rename svg {
-  width: 20px;
-  height: 20px;
-}
-
-.rename-dialog-body {
-  padding: 1.5rem;
-}
-
-.rename-field {
-  margin-bottom: 1rem;
-}
-
-.rename-field:last-child {
-  margin-bottom: 0;
-}
-
-.rename-label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  margin-bottom: 0.5rem;
-}
-
-:global(:root:not(.dark)) .rename-label {
-  color: var(--text-primary-light);
-}
-
-.rename-input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  transition: all 0.2s;
-  outline: none;
-}
-
-:global(:root:not(.dark)) .rename-input {
-  background: var(--bg-input-light);
-  border-color: var(--border-color-light);
-  color: var(--text-primary-light);
-}
-
-.rename-input:hover:not(:disabled) {
-  border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .rename-input:hover:not(:disabled) {
-  border-color: var(--text-disabled-light);
-}
-
-.rename-input:focus {
-  border-color: var(--accent-blue);
-}
-
-.rename-input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background: var(--bg-main);
-}
-
-:global(:root:not(.dark)) .rename-input:disabled {
-  background: var(--bg-main-light);
-}
-
-.rename-dialog-footer {
-  display: flex;
-  gap: 0.75rem;
-  padding: 1.5rem;
-  border-top: 1px solid var(--border-color);
-  justify-content: flex-end;
-}
-
-:global(:root:not(.dark)) .rename-dialog-footer {
-  border-color: var(--border-color-light);
-}
-
-.btn-cancel-rename,
-.btn-confirm-rename {
-  padding: 0.625rem 1.25rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 1px solid var(--border-color);
-}
-
-.btn-cancel-rename {
-  background: var(--bg-input);
-  color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .btn-cancel-rename {
-  background: var(--bg-input-light);
-  color: var(--text-primary-light);
-}
-
-.btn-cancel-rename:hover:not(:disabled) {
-  background: var(--bg-hover);
-}
-
-:global(:root:not(.dark)) .btn-cancel-rename:hover:not(:disabled) {
-  background: var(--border-color-light);
-}
-
-.btn-confirm-rename {
-  background: var(--accent-blue);
-  color: white;
-}
-
-.btn-confirm-rename:hover:not(:disabled) {
-  background: var(--accent-blue-hover);
-}
-
-.btn-cancel-rename:disabled,
-.btn-confirm-rename:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* 滚动条样式 */
 .sidebar-content::-webkit-scrollbar {
   width: 8px;
@@ -1894,6 +1612,28 @@ const isSorting = computed(() => {
 }
 
 /* 底部状态栏 */
+.storage-link {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  margin: .5rem 1rem;
+  padding: .625rem .75rem;
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: .875rem;
+  text-decoration: none;
+  transition: background .15s;
+}
+
+.storage-link:hover,
+.storage-link.router-link-active {
+  background: var(--bg-record-active);
+}
+
+.sidebar.collapsed .storage-link {
+  margin-top: auto;
+}
+
 .user-panel {
   margin-top: auto;
   padding: 18px 20px;
@@ -1971,7 +1711,8 @@ const isSorting = computed(() => {
 .sidebar.collapsed .info-panel {
   padding: 12px;
   height: auto;
-  min-height: 100%;
+  min-height: auto;
+  margin-top: auto;
   border-top: none;
   display: flex;
   flex-direction: column;
@@ -2077,10 +1818,6 @@ const isSorting = computed(() => {
   color: #d97706;
 }
 
-:global(:root:not(.dark)) .theme-icon {
-  color: #b45309;
-}
-
 /* 设置按钮 */
 .btn-settings {
   width: 36px;
@@ -2114,10 +1851,6 @@ const isSorting = computed(() => {
   color: #3b82f6;
 }
 
-:global(:root:not(.dark)) .settings-icon {
-  color: #1d4ed8;
-}
-
 /* 登出按钮 */
 .btn-logout {
   width: 36px;
@@ -2147,8 +1880,77 @@ const isSorting = computed(() => {
   color: #f43f5e;
 }
 
-:global(:root:not(.dark)) .btn-logout svg {
-  color: #9f1239;
+.studio {
+  --nav:#edf3f7;
+  --nav-text:#3c536b;
+  --nav-line:#d7e2eb;
+  --nav-selected:#fff;
+  --nav-active:#007c72;
+  background:var(--nav);border-color:var(--nav-line);
+  flex:none;overflow-y:auto;
 }
-
+:global(.dark .sidebar.studio){
+  --nav:#132233;--nav-text:#d3deea;--nav-line:#2b4157;--nav-selected:#21364b;--nav-active:#55d9c4;
+}
+:global(.dark .sidebar.studio .wordmark img){filter:invert(1)}
+.studio:not(.collapsed){width:236px;max-width:85vw}
+.studio .sidebar-header{border:0;padding:16px 14px 5px}
+.studio .wordmark{display:flex;align-items:center;gap:9px;font-size:20px;color:var(--nav-text);line-height:1.4;text-decoration:none}
+.wordmark img{width:42px}
+.wordmark small{display:block;font:600 10px/1.4 "Segoe UI",sans-serif;letter-spacing:2px}
+.studio .btn-collapse{border:0;background:none;color:var(--nav-text)}
+.studio .action-buttons-grid{display:flex;flex-direction:column;gap:2px}
+.studio .action-buttons-grid button,.studio .storage-link{
+  display:flex;align-items:center;justify-content:flex-start;background:transparent;border:0;
+  box-shadow:none;text-shadow:none;color:var(--nav-text);padding:8px 12px;gap:11px;
+  font-size:14px;line-height:20px;font-weight:500;transform:none;border-radius:8px;
+}
+.studio .action-buttons-grid button:hover,.studio .storage-link:hover{background:var(--nav-selected);color:var(--nav-active)}
+.studio .action-buttons-grid .btn-new-analysis{background:#007f77;color:white;justify-content:center;margin-bottom:8px;padding:10px}
+.studio .action-buttons-grid .btn-new-analysis:hover{background:#056961;color:white}
+.studio .action-buttons-grid button[aria-current="page"]:not(.btn-new-analysis),
+.studio .storage-link[aria-current="page"]{
+  background:var(--nav-selected);color:var(--nav-active);font-weight:600;
+  box-shadow:inset 3px 0 var(--nav-active);
+}
+.studio .action-buttons-grid .btn-new-analysis[aria-current="page"]{box-shadow:inset 3px 0 #63ead4}
+.studio .action-buttons-grid button .icon{width:18px;height:18px;color:inherit}
+.studio .storage-link{margin:0 14px 3px}
+.studio .storage-link[title="存储管理与回收站"]{order:2}
+.studio .sidebar-content{order:1;min-height:126px;margin:9px 0;padding:12px;border-block:1px solid var(--nav-line)}
+.studio .section-header{padding:0 4px}
+.studio .record-item{background:transparent;border-color:transparent;padding:9px;border-radius:9px;color:var(--nav-text)}
+.studio .records-list{gap:3px}
+.studio .record-item:hover,.studio .record-item.active{background:var(--nav-selected);border-color:var(--nav-line)}
+.studio .record-item.active .record-name{color:var(--nav-active)}
+.studio .record-name{font-size:14px}
+.studio .record-header{margin-bottom:3px}
+.studio .record-video{font-size:11px;color:var(--nav-text);opacity:.85}
+.studio .record-footer{flex-wrap:wrap;gap:4px}
+.studio .model-badge{max-width:100%;overflow-wrap:anywhere;font-size:11px;line-height:1.4}
+.studio .task-actions{margin-left:auto;gap:4px}
+.studio .btn-rename,.studio .btn-delete{opacity:.82;color:var(--nav-text)}
+.studio .user-panel{order:3;padding:10px 14px;border-color:var(--nav-line)}
+.studio .avatar{background:#c4f1e8;color:#185851;border-radius:50%;width:34px;height:34px;box-shadow:none}
+.studio .info-panel{order:4;padding:9px 14px;border-color:var(--nav-line);background:var(--nav)}
+.studio .info-content button{background:var(--nav-selected);border-color:var(--nav-line)}
+@media(max-height:740px){
+ .studio .storage-link,.studio .action-buttons-grid button{padding-block:5px}
+ .studio .sidebar-header{padding-top:9px}
+ .studio .header-top{margin-bottom:8px}
+}
+.studio .section-actions button:not(.active) svg, .studio .btn-rename svg,
+.studio .model-icon, .studio .btn-settings { color: var(--nav-active); }
+.studio .section-actions button.active svg { color: white; }
+.studio .btn-delete svg { color: var(--danger-light); }
+@media (max-width: 760px) {
+  .sidebar.studio.collapsed { width: 54px; }
+  .studio.collapsed .sidebar-header, .studio.collapsed .info-panel { padding-inline: 5px; }
+  .studio.collapsed .storage-link { margin-inline: 0; }
+  .sidebar.studio:not(.collapsed) { position: fixed; inset: 0 auto 0 0; z-index: 1010; }
+  .drawer-shade { position: fixed; inset: 0 0 0 min(236px, 85vw); background: var(--bg-overlay); }
+}
+.assistant-dock { flex: none; width: 60px; height: 36px; }
+.collapsed .assistant-dock { width: 36px; height: 60px; }
+.studio .settings-icon { color: var(--nav-active); }
 </style>

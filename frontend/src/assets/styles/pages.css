@@ -1,0 +1,326 @@
+/* Shared layout for the pages opened from the analysis sidebar. */
+:is(.resource-view, .upload-view, .import-view, .compare-view) {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--wb-bg);
+}
+.studio-page {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  color: var(--wb-fg);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.studio-page .page-body {
+  margin: auto;
+  padding: var(--wb-gap) var(--wb-gap) 64px;
+  max-width: 1240px;
+}
+.page-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.page-title :is(h1, h2) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--wb-title);
+  line-height: 1.4;
+  font-weight: 650;
+}
+.page-title :is(h1,h2) svg { color: var(--wb-teal); flex: none; }
+.page-title p { margin-top: 6px; color: var(--wb-soft); }
+.studio-page .sheet {
+  background: var(--wb-paper);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  padding: clamp(16px, 2vw, 26px);
+  min-width: 0;
+}
+.studio-page :is(.page-link, .btn-back) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wb-teal);
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.studio-page :is(.page-link, .btn-back):hover { text-decoration: underline; }
+.studio-page :is(.btn-back, .page-link) svg { width: 17px; height: 17px; }
+.studio-page :is(select, input:not([type])) {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--wb-fg);
+  border: 1px solid var(--wb-field);
+  background: var(--wb-paper);
+  text-overflow: ellipsis;
+}
+.studio-page select:enabled { cursor: pointer; }
+.studio-page :is(.btn-submit, .btn-confirm, .btn-start-compare, .start) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border-radius: 8px;
+  background: var(--wb-button);
+  color: white;
+  white-space: nowrap;
+  font-weight: 600;
+  gap: 7px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.studio-page :is(.btn-submit, .btn-confirm, .btn-start-compare, .start):hover:not(:disabled) {
+  background: var(--wb-button-hover);
+}
+.studio-page :is(.btn-submit, .btn-confirm, .btn-start-compare, select, input):disabled {
+  cursor: not-allowed;
+  color: var(--wb-soft);
+  background: var(--wb-bg);
+  box-shadow: inset 0 0 0 1px var(--wb-line);
+}
+.studio-page .upload-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.studio-page .path-info-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wb-soft);
+  font-size: 12px;
+}
+.studio-page .path-icon { width: 16px; height: 16px; flex: none; }
+.studio-page .path-content { min-width: 0; display: flex; gap: 6px; }
+.studio-page .path-label { flex: none; }
+.studio-page .path-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio-page .upload-area {
+  border: 1.5px dashed var(--wb-field);
+  border-radius: 10px;
+  background: var(--wb-bg);
+  color: var(--wb-ink);
+}
+.studio-page .upload-area:is(:focus-within, :hover, .dragging, .has-file) {
+  border-color: var(--wb-teal);
+  background: var(--wb-wash);
+}
+.studio-page .upload-placeholder {
+  display: grid;
+  position: relative;
+  justify-items: center;
+  gap: 4px;
+  padding: 22px 12px;
+  text-align: center;
+}
+.studio-page :is(.upload-icon, .file-icon) { width: 32px; height: 32px; color: var(--wb-teal); margin-bottom: 6px; }
+.studio-page .upload-text { font-weight: 550; }
+.studio-page :is(.upload-hint,.file-size) { font-size: 12px; color: var(--wb-soft); }
+.studio-page .file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.studio-page .file-info { display: flex; gap: 12px; align-items: center; padding: 20px; min-height: 130px; }
+.studio-page .file-details { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.studio-page :is(.btn-clear,.btn-close-error) { cursor: pointer; padding: 6px; border-radius: 6px; }
+.studio-page :is(.btn-clear,.btn-close-error):hover { background: var(--danger-bg); color: var(--danger-light); }
+.studio-page :is(.btn-clear,.btn-close-error) svg { width: 16px; height: 16px; }
+.studio-page :is(.upload-error, .error-message) {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--danger-bg);
+  color: var(--danger-light);
+  padding: 10px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.studio-page :is(.upload-error, .error-message) > svg { width: 18px; height: 18px; flex: none; }
+.studio-page .btn-close-error { margin-left: auto; }
+.studio-page .upload-progress { margin-top: 16px; color: var(--wb-teal); }
+.studio-page .progress-bar { height: 6px; background: var(--wb-line); border-radius: 8px; overflow: hidden; margin-bottom: 6px; }
+.studio-page .progress-fill { background: var(--wb-teal); height: 100%; }
+@media (max-width: 650px) {
+  .studio-page .path-content { display: block; }
+  .studio-page .path-value { max-width: 100%; }
+  .studio-page .upload-actions > button { width: 100%; }
+}
+
+/* Shared task, video and model rename dialog. */
+.rename-dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10020;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rename-dialog {
+  background: var(--bg-card);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  width: min(440px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  max-width: 500px;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.rename-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.rename-dialog-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.btn-close-rename {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close-rename:hover {
+  background: var(--bg-input);
+  color: var(--text-secondary);
+}
+
+.btn-close-rename svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rename-dialog-body {
+  padding: 1.5rem;
+}
+
+.rename-field {
+  margin-bottom: 1rem;
+}
+
+.rename-field:last-child {
+  margin-bottom: 0;
+}
+
+.rename-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.rename-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  transition: all 0.2s;
+  outline: none;
+}
+
+.rename-input:hover:not(:disabled) {
+  border-color: var(--text-muted);
+}
+
+.rename-input:focus {
+  border-color: var(--wb-button);
+}
+
+.rename-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--bg-main);
+}
+
+.rename-dialog-footer {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border-top: 1px solid var(--border-color);
+  justify-content: flex-end;
+}
+
+.btn-cancel-rename,
+.btn-confirm-rename {
+  padding: 0.625rem 1.25rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid var(--border-color);
+}
+
+.btn-cancel-rename {
+  background: var(--bg-input);
+  color: var(--text-secondary);
+}
+
+.btn-cancel-rename:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.btn-confirm-rename {
+  background: var(--wb-button);
+  color: white;
+}
+
+.btn-confirm-rename:hover:not(:disabled) {
+  background: var(--accent-blue-hover);
+}
+
+.btn-cancel-rename:disabled,
+.btn-confirm-rename:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

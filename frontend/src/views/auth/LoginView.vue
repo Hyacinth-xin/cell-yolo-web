@@ -88,7 +88,7 @@ async function handleSubmit(event: Event) {
 </script>
 
 <template>
-  <div class="login-container">
+  <div class="login-container account-page">
     <!-- 主题切换按钮 -->
     <button class="theme-toggle" title="切换主题" @click="toggleTheme">
       <svg
@@ -117,25 +117,27 @@ async function handleSubmit(event: Event) {
       </svg>
     </button>
 
-    <div class="login-card">
+    <div class="login-card account-card">
+      <div class="brand">
+        <img src="@/assets/cellscope.png" alt="" />
+        <strong>慧眼识胞<small>CELLSCOPE</small></strong>
+      </div>
       <form @submit="handleSubmit">
-        <h2>细胞跟踪分析</h2>
+        <h2>登录分析工作台</h2>
 
         <!-- 错误消息 -->
-        <div v-if="errorMessage" class="error-message">
+        <div v-if="errorMessage" class="error-message" role="alert">
           {{ errorMessage }}
         </div>
 
-        <div class="input-box">
-          <input type="text" v-model="username" required :disabled="isLoading">
+        <label class="input-box">
           <span>用户名</span>
-          <i></i>
-        </div>
-        <div class="input-box">
-          <input type="password" v-model="password" required :disabled="isLoading">
+          <input type="text" v-model="username" autocomplete="username" required :disabled="isLoading">
+        </label>
+        <label class="input-box">
           <span>密码</span>
-          <i></i>
-        </div>
+          <input type="password" v-model="password" autocomplete="current-password" required :disabled="isLoading">
+        </label>
         <div class="links">
           <a href="#">忘记密码</a>
           <a href="/register" @click.prevent="router.push('/register')">注册账号</a>
@@ -148,231 +150,4 @@ async function handleSubmit(event: Event) {
   </div>
 </template>
 
-<style scoped>
-.login-container {
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: linear-gradient(45deg, var(--login-bg-gradient-start), var(--login-bg-gradient-end));
-  position: relative;
-}
-
-/* 主题切换按钮 */
-.theme-toggle {
-  position: absolute;
-  top: 2rem;
-  right: 2rem;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-tertiary);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-}
-
-.theme-toggle:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-hover);
-  transform: scale(1.05);
-}
-
-.theme-toggle:active {
-  transform: scale(0.95);
-}
-
-.theme-icon {
-  width: 24px;
-  height: 24px;
-  transition: all 0.3s ease;
-}
-
-/* 登录卡片 */
-.login-card {
-  position: relative;
-  padding: 50px;
-  background: var(--login-card-bg);
-  box-shadow: var(--login-card-shadow);
-}
-
-.login-card::before {
-  content: "";
-  position: absolute;
-  left: -20px;
-  top: 0;
-  width: 20px;
-  height: 100%;
-  background: var(--login-border-before);
-  transform: skewY(45deg);
-  transform-origin: bottom right;
-}
-
-.login-card::after {
-  content: "";
-  position: absolute;
-  top: -20px;
-  left: 0;
-  height: 20px;
-  width: 100%;
-  background: var(--login-border-after);
-  transform: skewX(45deg);
-  transform-origin: bottom right;
-}
-
-/* 表单样式 */
-.login-card form {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-}
-
-.login-card h2 {
-  color: var(--text-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  margin-bottom: 20px;
-  font-size: 1.5rem;
-}
-
-/* 错误消息 */
-.error-message {
-  width: 100%;
-  padding: 12px;
-  margin-bottom: 20px;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 8px;
-  color: #ef4444;
-  font-size: 0.9em;
-  text-align: center;
-  animation: shake 0.5s ease-in-out;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
-}
-
-/* 输入框 */
-.login-card .input-box {
-  position: relative;
-  width: 300px;
-  margin-top: 40px;
-}
-
-.login-card .input-box input {
-  position: relative;
-  padding: 8px 10px;
-  border: none;
-  outline: none;
-  width: 100%;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 1.1em;
-  letter-spacing: 0.1em;
-  z-index: 2;
-}
-
-.login-card .input-box span {
-  position: absolute;
-  left: 0;
-  padding: 10px 0;
-  pointer-events: none;
-  font-size: 1em;
-  transition: 0.5s;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  text-transform: uppercase;
-}
-
-.login-card .input-box input:valid ~ span,
-.login-card .input-box input:focus ~ span {
-  color: var(--text-primary);
-  font-size: 0.85em;
-  transform: translateY(-32px);
-}
-
-.login-card .input-box i {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 3px;
-  background: var(--login-input-line-gradient);
-  transform-origin: 0.5s;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.login-card .input-box input:valid ~ i,
-.login-card .input-box input:focus ~ i {
-  height: 100%;
-  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.25);
-}
-
-.login-card .input-box input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* 链接 */
-.login-card .links {
-  position: relative;
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  margin-top: 20px;
-}
-
-.login-card .links a {
-  text-decoration: none;
-  color: var(--login-link-primary);
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  font-size: 0.75em;
-  transition: color 0.2s;
-}
-
-.login-card .links a:hover {
-  color: var(--login-link-secondary);
-}
-
-.login-card .links a:nth-child(2) {
-  color: var(--login-link-secondary);
-}
-
-.login-card .links a:nth-child(2):hover {
-  color: var(--login-link-primary);
-}
-
-/* 登录按钮 */
-.login-card .input-box input[type="submit"] {
-  background: var(--accent-blue);
-  cursor: pointer;
-  font-weight: 600;
-  transition: background 0.2s;
-}
-
-.login-card .input-box input[type="submit"]:hover {
-  background: var(--accent-blue-hover);
-}
-
-.login-card .input-box input[type="submit"]:active {
-  background: var(--accent-blue);
-}
-
-.login-card .input-box input[type="submit"]:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-</style>
+<style scoped src="./account.css"></style>

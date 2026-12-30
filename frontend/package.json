@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test tests/analysisData.test.mjs tests/storage.test.mjs tests/videoPlayback.test.mjs tests/frameBuffer.test.mjs tests/workbench.test.mjs",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "build-only": "vite build",

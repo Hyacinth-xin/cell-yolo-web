@@ -1,0 +1,49 @@
+.ct-workspace {
+  --rule: color-mix(in srgb, var(--text-primary) 15%, transparent);
+  --tint: color-mix(in srgb, var(--accent-blue) 11%, transparent);
+  display:flex; height:100dvh; background:var(--bg-main); color:var(--text-primary);
+  font-size:14px; line-height:1.6; overflow:hidden;
+}
+.ct-workspace main { flex:1; min-width:0; overflow:auto }
+.ct-workspace .desk { max-width:1240px; margin:auto; padding:var(--wb-gap) var(--wb-gap) 64px }
+.ct-workspace .desk :is(h1,h2,h3,p) {margin:0; overflow-wrap:anywhere}
+.ct-workspace .desk h1 {font-size:var(--wb-title); font-weight:650;letter-spacing:.02em}
+.ct-workspace .desk h2 {font-size:18px;font-weight:600}
+.ct-workspace .desk h3 {font-weight:600;font-size:15px}
+.ct-workspace .desk :is(small,p,.muted) {color:var(--text-secondary);font-size:13px}
+.ct-workspace .row {display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+.ct-workspace .apart {justify-content:space-between}
+.ct-workspace .stretch {flex:1;min-width:130px}
+.ct-workspace .vstack {display:grid;gap:15px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ct-workspace .deck { background:var(--bg-card); padding:20px; border:1px solid var(--rule);border-radius:14px }
+.ct-workspace .desk header { margin:14px 0 22px }
+.ct-workspace .desk .click, .ct-workspace .desk button, .ct-workspace .desk :is(input,textarea,select) {
+  background:var(--bg-input); color:var(--text-primary); border-radius:8px; padding:8px 12px;
+  border:1px solid var(--rule); font:inherit; min-width:0; max-width:100%; line-height:1.45;
+}
+.ct-workspace .desk :is(button,.click) {cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.ct-workspace .desk :is(.click,button):hover:not(:disabled),.ct-workspace .desk :is(input,textarea,select):focus-visible {border-color:var(--accent-blue)}
+.ct-workspace .desk button:disabled {opacity:.5;cursor:default}
+.ct-workspace .desk .primary {background:var(--wb-button);color:#fff;border-color:transparent}
+.ct-workspace .desk .plain {background:none;border-color:transparent;color:var(--accent-blue);padding:3px 0;text-decoration:none}
+.ct-workspace .desk .dangerous {color:var(--danger-text,#eb775e)}
+.ct-workspace .desk .tag {color:var(--accent-blue);background:var(--tint);border-radius:6px;font-size:12px;padding:3px 8px;white-space:nowrap}
+.ct-workspace .desk .warning {border-left:3px solid #ce8a25;padding:10px 15px;background:var(--bg-card);margin:14px 0}
+.ct-workspace .desk .empty {text-align:center;padding:46px 10px;justify-items:center}
+.ct-workspace .desk .tabs {display:flex; gap:22px;border-bottom:1px solid var(--rule);overflow:auto}
+.ct-workspace .desk .tabs button {background:none;border:none;border-radius:0;color:var(--text-secondary);padding:12px 0;white-space:nowrap;border-bottom:2px solid transparent}
+.ct-workspace .desk .tabs button[aria-pressed=true] {border-color:var(--accent-blue);color:var(--accent-blue)}
+.ct-workspace .desk .separate {border-top:1px solid var(--rule); padding-top:14px}
+.ct-workspace .desk summary {cursor:pointer;font-weight:550}
+.ct-workspace .desk details[open]>summary {margin-bottom:10px}
+.ct-workspace .desk .grid2 {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.ct-workspace .desk label {display:flex;flex-direction:column;gap:6px;font-size:13px}
+.ct-workspace .desk video {width:100%;background:black;border-radius:8px;max-height:44vh}
+@media(max-width:760px){.ct-workspace .desk{padding-top:20px}.ct-workspace .deck{padding:15px}}
+
+.ct-workspace .desk h1 svg { color: var(--wb-teal); }
+.ct-workspace .desk .primary:hover:enabled { background: var(--wb-button-hover); }
+.ct-workspace .desk .deck { border-color: var(--wb-line); }
+.ct-workspace .desk :is(input, textarea, select) { border-color: var(--wb-field); }
+.ct-workspace .desk :is(video, input, textarea, select) { max-width: 100%; }
+.ct-workspace .desk .row > :is(span, div, label) { overflow-wrap: anywhere; }

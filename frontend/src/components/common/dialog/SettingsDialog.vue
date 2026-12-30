@@ -1,6 +1,31 @@
 <script setup lang="ts">
 import '@/assets/styles/colors.css'
 import { computed, watch, ref } from 'vue'
+import axios from 'axios'
+import { useUserStore } from '@/stores/userStore'
+import { useRoute, useRouter } from 'vue-router'
+import { useToast } from '@/composables/useToast'
+
+const account = useUserStore()
+const switching = ref(false)
+const router = useRouter()
+const route = useRoute()
+const { showToast } = useToast()
+
+async function toggleLab() {
+  const enabled = !account.lab.enabled
+  switching.value = true
+  try {
+    const { data } = await axios.post('/api/lab/switch/', { enabled })
+    account.lab = data
+    showToast(enabled ? '实验室管理已启用' : '实验室管理已关闭，成员和资源已保留', 'success')
+    if (!enabled && route.name === 'lab') await router.replace('/cellTracking')
+  } catch {
+    showToast('开关未更新，请检查管理员身份及网络连接', 'error')
+  } finally {
+    switching.value = false
+  }
+}
 
 interface Props {
   visible: boolean
@@ -79,6 +104,16 @@ watch(() => props.visible, (visible) => {
           </div>
 
           <div class="dialog-body">
+            <div v-if="account.lab.admin" class="setting-item">
+              <div class="lab-line">
+                <span>实验室管理</span>
+                <button type="button" role="switch" aria-label="实验室管理" :aria-checked="account.lab.enabled"
+                  :disabled="switching" class="lab-switch" @click="toggleLab">
+                  {{ account.lab.enabled ? '已开启' : '已关闭' }}
+                </button>
+              </div>
+              <small>切换后立即对整个实例生效。关闭会隐藏成员和公共模型，保留所有项目。</small>
+            </div>
             <!-- 模型存储路径 -->
             <div class="setting-item">
               <label class="setting-label">
@@ -137,6 +172,11 @@ watch(() => props.visible, (visible) => {
 </template>
 
 <style scoped>
+.lab-line { display:flex;align-items:center;justify-content:space-between;color:var(--text-primary) }
+.lab-switch { background:var(--bg-input);color:var(--text-secondary);border:1px solid var(--border-color);border-radius:20px;padding:5px 14px;cursor:pointer }
+.lab-switch[aria-checked=true] { background:#116c57;color:white;border-color:transparent }
+.setting-item small { display:block;color:var(--text-muted);margin-top:8px;line-height:1.6 }
+
 .dialog-overlay {
   position: fixed;
   inset: 0;
@@ -160,12 +200,6 @@ watch(() => props.visible, (visible) => {
   transition: all 0.3s ease;
 }
 
-:global(:root:not(.dark)) .dialog-container {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-  box-shadow: var(--shadow-xl-light);
-}
-
 .dialog-header {
   display: flex;
   justify-content: space-between;
@@ -174,19 +208,11 @@ watch(() => props.visible, (visible) => {
   border-bottom: 1px solid var(--border-secondary);
 }
 
-:global(:root:not(.dark)) .dialog-header {
-  border-bottom: 1px solid var(--border-color-light);
-}
-
 .dialog-header h3 {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--text-primary);
-}
-
-:global(:root:not(.dark)) .dialog-header h3 {
-  color: var(--text-primary-light);
 }
 
 .btn-close {
@@ -202,18 +228,9 @@ watch(() => props.visible, (visible) => {
   justify-content: center;
 }
 
-:global(:root:not(.dark)) .btn-close {
-  color: var(--text-muted-light);
-}
-
 .btn-close:hover {
-  background: var(--alpha-hover);
+  background: var(--wb-bg);
   color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .btn-close:hover {
-  background: var(--alpha-hover-light);
-  color: var(--text-primary-light);
 }
 
 .btn-close svg {
@@ -246,10 +263,6 @@ watch(() => props.visible, (visible) => {
   color: var(--text-primary);
 }
 
-:global(:root:not(.dark)) .label-text {
-  color: var(--text-primary-light);
-}
-
 .path-input-group {
   display: flex;
   gap: 0.5rem;
@@ -266,29 +279,14 @@ watch(() => props.visible, (visible) => {
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .path-input {
-  background: var(--bg-input-light);
-  border-color: var(--border-color-light);
-  color: var(--text-primary-light);
-}
-
 .path-input::placeholder {
   color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .path-input::placeholder {
-  color: var(--text-muted-light);
 }
 
 .path-input:focus {
   outline: none;
   border-color: var(--accent-blue);
   box-shadow: 0 0 0 3px var(--alpha-focus);
-}
-
-:global(:root:not(.dark)) .path-input:focus {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 3px var(--alpha-focus-light);
 }
 
 .btn-browse {
@@ -307,20 +305,9 @@ watch(() => props.visible, (visible) => {
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .btn-browse {
-  background: var(--bg-button-light);
-  border-color: var(--border-color-light);
-  color: var(--text-primary-light);
-}
-
 .btn-browse:hover {
   background: var(--bg-hover);
   border-color: var(--border-hover);
-}
-
-:global(:root:not(.dark)) .btn-browse:hover {
-  background: var(--bg-hover-light);
-  border-color: var(--border-hover-light);
 }
 
 .btn-browse svg {
@@ -334,10 +321,6 @@ watch(() => props.visible, (visible) => {
   gap: 0.75rem;
   justify-content: flex-end;
   border-top: 1px solid var(--border-secondary);
-}
-
-:global(:root:not(.dark)) .dialog-footer {
-  border-top: 1px solid var(--border-color-light);
 }
 
 .btn {
@@ -356,19 +339,9 @@ watch(() => props.visible, (visible) => {
   border: 1px solid var(--border-color);
 }
 
-:global(:root:not(.dark)) .btn-cancel {
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-cancel:hover {
-  background: var(--alpha-hover);
+  background: var(--wb-bg);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-cancel:hover {
-  background: var(--alpha-hover-light);
-  border-color: var(--text-disabled-light);
 }
 
 .btn-save {
@@ -400,4 +373,6 @@ watch(() => props.visible, (visible) => {
 .dialog-leave-from .dialog-container {
   transform: scale(1) translateY(0);
 }
+.dialog-container { border-radius: var(--wb-radius); max-height: 92dvh; overflow: auto; min-width: 0; }
+.path-input { min-width: 0; }
 </style>

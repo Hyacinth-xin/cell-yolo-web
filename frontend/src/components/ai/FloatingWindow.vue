@@ -1,16 +1,16 @@
 <template>
   <div
-    class="floating-window"
-    :style="{ transform: `translate(${position.x}px, ${position.y}px)` }"
+    class="floating-window" :class="{ docked, vertical }"
+    :style="{ left: position.x + 'px', top: position.y + 'px' }"
   >
     <!-- 悬浮按钮区域 -->
     <div
       class="floating-buttons"
       @mousedown="startDrag"
-      @touchstart.prevent="startDrag"
+      @touchstart="startDrag"
     >
       <!-- 机器人按钮 -->
-      <div class="window-icon" @click="toggleChat">
+      <button class="window-icon" type="button" aria-label="分析助手" :aria-expanded="isExpanded" @click="toggleChat">
         <svg
           width="20"
           height="20"
@@ -32,10 +32,10 @@
           <line x1="5" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           <line x1="19" y1="8" x2="21" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-      </div>
+      </button>
 
       <!-- 拖拽手柄 -->
-      <div class="window-handle">
+      <div class="window-handle" title="拖动助手，双击复位" @dblclick="handleResize">
         <svg
           width="20"
           height="20"
@@ -52,7 +52,7 @@
 
     <!-- AI对话窗口 -->
     <Transition name="slide-up">
-      <div v-if="isExpanded" class="chat-window" @click.stop>
+      <div v-if="isExpanded" class="chat-window" :style="chatPlacement" @click.stop>
 
         <!-- 消息列表 -->
         <div class="chat-messages">
@@ -69,11 +69,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { useElementBounding, useWindowSize } from '@vueuse/core'
+import { assistantDock } from './assistantDock'
+import { computed, ref, reactive, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import MessageList from '@/components/ai/MessageList.vue'
 import ChatInput from '@/components/ai/ChatInput.vue'
 
-const position = reactive({ x: (typeof window !== 'undefined' ? window.innerWidth : 0) - 128, y: (typeof window !== 'undefined' ? window.innerHeight : 0) / 8 })
+const { width, height } = useWindowSize()
+const dock = useElementBounding(assistantDock)
+const moved = ref(false)
+const docked = computed(() => !moved.value && !!assistantDock.value && dock.width.value > 0)
+const vertical = computed(() => docked.value && dock.width.value < 50)
+const floating = reactive({ x: width.value - 90, y: 90 })
+const position = computed(() => docked.value ? { x: dock.left.value, y: dock.top.value } : floating)
+const chatPlacement = computed(() => {
+  const panelWidth = Math.min(640, width.value - 24)
+  const panelHeight = Math.min(450, height.value - 80)
+  const x = Math.max(12, Math.min(width.value - 12 - panelWidth,
+    docked.value ? position.value.x + 72 : position.value.x + 78 - panelWidth))
+  const y = position.value.y + panelHeight + 64 <= height.value ? position.value.y + 52 :
+    Math.max(12, position.value.y - panelHeight - 10)
+  return { width: panelWidth + 'px', height: panelHeight + 'px',
+    left: x - position.value.x + 'px', top: y - position.value.y + 'px' }
+})
 const isExpanded = ref(false)
 const isDragging = ref(false)
 const dragOffset = reactive({ x: 0, y: 0 })
@@ -93,8 +111,8 @@ const startDrag = (e: MouseEvent | TouchEvent) => {
     clientY = mouseEvent.clientY
   }
 
-  dragOffset.x = clientX - position.x
-  dragOffset.y = clientY - position.y
+  dragOffset.x = clientX - position.value.x
+  dragOffset.y = clientY - position.value.y
 
   document.addEventListener('mousemove', onDrag)
   document.addEventListener('mouseup', stopDrag)
@@ -117,28 +135,12 @@ const onDrag = (e: MouseEvent | TouchEvent) => {
     clientY = mouseEvent.clientY
   }
 
-  let newX = clientX - dragOffset.x
-  let newY = clientY - dragOffset.y
+  const newX = clientX - dragOffset.x
+  const newY = clientY - dragOffset.y
 
-  // 边界检测：确保不超出屏幕
-  const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 0
-  const windowHeight = typeof window !== 'undefined' ? window.innerHeight : 0
-  const buttonSize = 64
-  const chatWidth = 320
-  const chatHeight = 450
-
-  if (isExpanded.value) {
-    // 展开时考虑对话窗口的尺寸
-    newX = Math.max(0, Math.min(newX, windowWidth - chatWidth))
-    newY = Math.max(0, Math.min(newY, windowHeight - chatHeight))
-  } else {
-    // 未展开时只有按钮
-    newX = Math.max(0, Math.min(newX, windowWidth - buttonSize))
-    newY = Math.max(0, Math.min(newY, windowHeight - buttonSize))
-  }
-
-  position.x = newX
-  position.y = newY
+  moved.value = true
+  floating.x = Math.max(0, Math.min(newX, width.value - 78))
+  floating.y = Math.max(0, Math.min(newY, height.value - 42))
 
   if ('preventDefault' in e) {
     e.preventDefault()
@@ -186,8 +188,9 @@ const handleClickOutside = (e: MouseEvent) => {
 
 const handleResize = () => {
   if (typeof window !== 'undefined') {
-    position.x = window.innerWidth - 64
-    position.y = window.innerHeight / 2 - 16
+    moved.value = false
+    floating.x = Math.max(0, window.innerWidth - 90)
+    floating.y = Math.max(0, Math.min(90, window.innerHeight - 42))
   }
 }
 
@@ -209,18 +212,19 @@ onUnmounted(() => {
 <style scoped>
 .floating-window {
   position: fixed;
-  z-index: 9999;
+  z-index: 500;
   cursor: move;
   user-select: none;
-  transition: transform 0.1s ease-out;
+
 }
 
 /* 悬浮按钮区域 */
 .floating-buttons {
+  touch-action: none;
   display: flex;
   gap: 4px;
   padding: 4px;
-  background: white;
+  background: var(--wb-paper);
   border: 1px solid var(--border-color);
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -230,19 +234,19 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--wb-button);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 12px var(--alpha-focus-ring);
   transition: all 0.3s ease;
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .window-icon:hover {
-  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.6);
+  box-shadow: 0 6px 16px var(--alpha-focus-ring);
   transform: scale(1.05);
 }
 
@@ -250,7 +254,7 @@ onUnmounted(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--bg-sidebar, #adadad);
+  background: var(--wb-bg);
   color: var(--text-primary, #333);
   display: flex;
   align-items: center;
@@ -268,11 +272,8 @@ onUnmounted(() => {
 /* AI对话窗口 */
 .chat-window {
   position: absolute;
-  top: 52px;
-  right: 0;
-  width: 640px;
-  height: 450px;
-  background: var(--bg-hover);
+
+  background: var(--wb-bg);
   border: 1px solid var(--border-color);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
@@ -291,7 +292,7 @@ onUnmounted(() => {
 .chat-input {
   padding: 12px;
   border-top: 1px solid var(--border-color);
-  background: var(--bg-hover  );
+  background: var(--wb-paper);
 }
 
 /* 动画 */
@@ -309,4 +310,14 @@ onUnmounted(() => {
   opacity: 0;
   transform: translateY(-10px);
 }
+.docked .floating-buttons {
+  padding: 2px;
+  gap: 2px;
+  box-shadow: none;
+  border-radius: 8px;
+}
+.docked .window-icon { width: 30px; height: 30px; box-shadow: none; border-radius: 6px; }
+.docked .window-handle { width: 22px; height: 30px; box-shadow: none; border-radius: 5px; color: var(--wb-soft); }
+.vertical .floating-buttons { flex-direction: column; }
+.vertical .window-handle { width: 30px; height: 22px; }
 </style>

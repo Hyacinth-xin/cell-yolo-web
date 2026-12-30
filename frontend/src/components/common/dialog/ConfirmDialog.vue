@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@/assets/styles/colors.css'
-import { computed, watch } from 'vue'
+import { computed, onUnmounted, watch } from 'vue'
 
 interface Props {
   visible: boolean
@@ -48,6 +48,7 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 // 监听 visible 变化，添加/移除键盘事件监听
+onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
 watch(() => props.visible, (visible) => {
   if (visible) {
     document.addEventListener('keydown', handleKeydown)
@@ -60,7 +61,8 @@ watch(() => props.visible, (visible) => {
 <template>
   <Teleport to="body">
     <Transition name="dialog">
-      <div v-if="visible" class="dialog-overlay" @click.self="handleCancel">
+      <div v-if="visible" role="alertdialog" aria-modal="true" :aria-label="title"
+        class="dialog-overlay" @click.self="handleCancel">
         <div class="dialog-container" :class="`dialog-${type}`">
           <div class="dialog-header">
             <h3>{{ title }}</h3>
@@ -123,20 +125,15 @@ watch(() => props.visible, (visible) => {
 }
 
 .dialog-container {
-  background: var(--bg-sidebar);
+  background: var(--bg-dialog);
   border: 1px solid var(--border-secondary);
   border-radius: 12px;
   box-shadow: var(--shadow-xl);
   max-width: 440px;
   width: 100%;
-  overflow: hidden;
+  max-height: 95vh;
+  overflow: auto;
   transition: all 0.3s ease;
-}
-
-:global(:root:not(.dark)) .dialog-container {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
-  box-shadow: var(--shadow-xl-light);
 }
 
 .dialog-header {
@@ -147,19 +144,11 @@ watch(() => props.visible, (visible) => {
   border-bottom: 1px solid var(--border-secondary);
 }
 
-:global(:root:not(.dark)) .dialog-header {
-  border-bottom: 1px solid var(--border-color-light);
-}
-
 .dialog-header h3 {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--text-primary);
-}
-
-:global(:root:not(.dark)) .dialog-header h3 {
-  color: var(--text-primary-light);
 }
 
 .btn-close {
@@ -175,18 +164,9 @@ watch(() => props.visible, (visible) => {
   justify-content: center;
 }
 
-:global(:root:not(.dark)) .btn-close {
-  color: var(--text-muted-light);
-}
-
 .btn-close:hover {
-  background: var(--alpha-hover);
+  background: var(--wb-bg);
   color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .btn-close:hover {
-  background: var(--alpha-hover-light);
-  color: var(--text-primary-light);
 }
 
 .btn-close svg {
@@ -233,14 +213,11 @@ watch(() => props.visible, (visible) => {
 
 .dialog-message {
   flex: 1;
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 1rem;
   line-height: 1.5;
   color: var(--text-secondary);
-}
-
-:global(:root:not(.dark)) .dialog-message {
-  color: var(--text-primary-light);
 }
 
 .dialog-footer {
@@ -249,10 +226,6 @@ watch(() => props.visible, (visible) => {
   gap: 0.75rem;
   justify-content: flex-end;
   border-top: 1px solid var(--border-secondary);
-}
-
-:global(:root:not(.dark)) .dialog-footer {
-  border-top: 1px solid var(--border-color-light);
 }
 
 .btn {
@@ -271,19 +244,9 @@ watch(() => props.visible, (visible) => {
   border: 1px solid var(--border-color);
 }
 
-:global(:root:not(.dark)) .btn-cancel {
-  color: var(--text-primary-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-cancel:hover {
-  background: var(--alpha-hover);
+  background: var(--wb-bg);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-cancel:hover {
-  background: var(--alpha-hover-light);
-  border-color: var(--text-disabled-light);
 }
 
 .btn-danger {
@@ -333,4 +296,7 @@ watch(() => props.visible, (visible) => {
 .dialog-leave-from .dialog-container {
   transform: scale(1) translateY(0);
 }
+.dialog-container { border-radius: var(--wb-radius); max-height: 92dvh; overflow: auto; min-width: 0; }
+.dialog-message { overflow-wrap: anywhere; }
+.dialog-footer { flex-wrap: wrap; }
 </style>

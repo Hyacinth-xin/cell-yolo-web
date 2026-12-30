@@ -111,7 +111,8 @@ const statusOptions = [
   { value: 'completed', label: '已完成' },
   { value: 'processing', label: '分析中' },
   { value: 'failed', label: '失败' },
-  { value: 'pending', label: '等待中' }
+  { value: 'pending', label: '等待中' },
+  { value: 'unavailable', label: '结果不可用' }
 ]
 
 // 模型类型选项
@@ -474,11 +475,11 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--bg-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 10040;
   backdrop-filter: blur(4px);
 }
 
@@ -493,11 +494,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   flex-direction: column;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   animation: modalIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-:global(:root:not(.dark)) .filter-modal {
-  background: var(--bg-card-light);
-  border-color: var(--border-color-light);
 }
 
 @keyframes modalIn {
@@ -519,10 +515,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   border-bottom: 1px solid var(--border-color);
 }
 
-:global(:root:not(.dark)) .filter-header {
-  border-color: var(--border-color-light);
-}
-
 .filter-title {
   display: flex;
   align-items: center;
@@ -531,10 +523,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
-}
-
-:global(:root:not(.dark)) .filter-title {
-  color: var(--text-primary-light);
 }
 
 .filter-icon {
@@ -556,12 +544,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-:global(:root:not(.dark)) .btn-close {
-  background: var(--bg-record-hover-light);
-  border-color: var(--border-tertiary-light);
-  color: var(--text-secondary-light);
 }
 
 .btn-close:hover {
@@ -594,19 +576,9 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .filter-row {
-  background: var(--bg-record-light);
-  border-color: var(--border-color-light);
-}
-
 .filter-row:hover:not(.disabled) {
   background: var(--bg-record-hover);
   border-color: var(--border-tertiary);
-}
-
-:global(:root:not(.dark)) .filter-row:hover:not(.disabled) {
-  background: var(--bg-record-hover-light);
-  border-color: var(--border-tertiary-light);
 }
 
 .filter-row.disabled {
@@ -637,13 +609,8 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   background: var(--bg-input);
 }
 
-:global(:root:not(.dark)) .checkbox-label {
-  border-color: var(--border-tertiary-light);
-  background: var(--bg-input-light);
-}
-
 .checkbox-input:checked + .checkbox-label {
-  background: var(--accent-blue);
+  background: var(--wb-button);
   border-color: var(--accent-blue);
 }
 
@@ -678,10 +645,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   -webkit-user-select: none; /* Safari/Chrome */
 }
 
-:global(:root:not(.dark)) .filter-field-label {
-  color: var(--text-muted-light);
-}
-
 .filter-operator {
   width: 84px;
   flex-shrink: 0;
@@ -704,13 +667,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   background-position: right 0.5rem center;
   background-size: 16px;
   padding-right: 2rem;
-}
-
-:global(:root:not(.dark)) .operator-select {
-  background: var(--bg-input-light);
-  color: var(--text-secondary-light);
-  border-color: var(--border-color-light);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%238c8c8c'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
 }
 
 .operator-select:hover:not(:disabled) {
@@ -746,13 +702,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   transition: all 0.2s;
 }
 
-:global(:root:not(.dark)) .value-select,
-:global(:root:not(.dark)) .value-input {
-  background: var(--bg-input-light);
-  color: var(--text-secondary-light);
-  border-color: var(--border-color-light);
-}
-
 .value-select {
   cursor: pointer;
   appearance: none;
@@ -761,10 +710,6 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   background-position: right 0.5rem center;
   background-size: 16px;
   padding-right: 2rem;
-}
-
-:global(:root:not(.dark)) .value-select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%238c8c8c'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
 }
 
 .value-select:hover:not(:disabled),
@@ -802,19 +747,11 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   white-space: nowrap;
 }
 
-:global(:root:not(.dark)) .range-separator {
-  color: var(--text-muted-light);
-}
-
 .filter-footer {
   display: flex;
   gap: 0.75rem;
   padding: 1.25rem 1.5rem;
   border-top: 1px solid var(--border-color);
-}
-
-:global(:root:not(.dark)) .filter-footer {
-  border-color: var(--border-color-light);
 }
 
 .btn-reset {
@@ -834,20 +771,9 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   gap: 0.5rem;
 }
 
-:global(:root:not(.dark)) .btn-reset {
-  background: var(--bg-record-hover-light);
-  color: var(--text-secondary-light);
-  border-color: var(--border-color-light);
-}
-
 .btn-reset:hover {
   background: var(--bg-hover);
   border-color: var(--text-muted);
-}
-
-:global(:root:not(.dark)) .btn-reset:hover {
-  background: var(--bg-main-light);
-  border-color: var(--text-disabled-light);
 }
 
 .btn-reset svg {
@@ -858,7 +784,7 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
 .btn-apply {
   flex: 1;
   padding: 0.625rem 1rem;
-  background: var(--accent-blue);
+  background: var(--wb-button);
   color: white;
   border: none;
   border-radius: 8px;
@@ -887,25 +813,13 @@ function handleRangeValueChange(condition: FilterCondition, index: number, newVa
   background: var(--bg-card);
 }
 
-:global(:root:not(.dark)) .filter-content::-webkit-scrollbar-track {
-  background: var(--bg-card-light);
-}
-
 .filter-content::-webkit-scrollbar-thumb {
   background: var(--border-color);
   border-radius: 4px;
 }
 
-:global(:root:not(.dark)) .filter-content::-webkit-scrollbar-thumb {
-  background: var(--border-color-light);
-}
-
 .filter-content::-webkit-scrollbar-thumb:hover {
   background: var(--border-hover);
-}
-
-:global(:root:not(.dark)) .filter-content::-webkit-scrollbar-thumb:hover {
-  background: var(--border-hover-light);
 }
 
 /* 过渡动画 */
