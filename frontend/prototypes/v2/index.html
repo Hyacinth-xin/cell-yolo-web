@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>慧眼识胞 · 动态标注工作台 V2</title>
+<style>/*styles*/</style></head><body>
+<svg width="0" height="0" style="position:absolute"><!--icons--></svg>
+<div id="mask"></div>
+<aside>
+<div class="brand"><img width="49" src="data:image/png;base64,LOGO_DATA" alt=""><div><b>慧眼识胞</b><small>CELLSCOPE</small></div></div>
+<button class="open" id="open" data-i="Plus">新建分析</button><input type="file" id="file" accept="video/*" hidden>
+<button class="nav active" id="all" data-i="LayoutDashboard">分析工作台</button>
+<button class="nav" id="projects" data-i="Folders">科研项目</button>
+<button class="nav" id="lab" data-i="FlaskConical" hidden>实验室管理</button>
+<button class="nav" id="compare" data-i="Columns2">任务对比</button>
+<button class="nav" id="assets" data-i="FolderOpen">资源管理</button>
+<div class="section"><span class="grow">最近分析</span><button class="ic" id="stars" title="只看收藏" data-i="Star"><small id="ns" hidden></small></button><button class="ic" data-i="Search" title="搜索分析" id="search"></button></div>
+<input id="find" type="search" placeholder="搜索样本或模型" aria-label="搜索样本或模型" hidden>
+<div id="history"></div>
+<button class="nav" id="storage" data-i="HardDrive">存储与回收站</button>
+<button class="nav" id="help" data-i="Settings2">设置与快捷键</button>
+<div class="profile"><div class="avatar">SC</div><div class="grow">宋春信<br><small>个人工作区</small></div><button class="ic" id="info" data-i="Info" title="关于原型"></button></div>
+</aside>
+
+<main><header><button class="ic" id="menu" title="切换侧栏" data-i="PanelLeft"></button><div class="rule"></div><b>分析工作台</b><span class="grow"></span>
+<button class="ic" id="marks" data-i="Bookmark" title="帧标记"><small id="nm"></small></button>
+<button class="ic" title="切换深浅色" id="theme" data-i="Moon"></button><div class="rule"></div><span class="pill offline">离线原型 · V2</span></header>
+<div id="content">
+<div id="heading"><div><h1><span id="title"></span><span class="pill done">分析完成</span></h1><div id="meta"></div></div>
+<div class="row"><button class="btn" id="qc" data-i="ListChecks">数据质量</button><button class="btn primary" id="export" data-i="Download">导出数据</button></div></div>
+<div id="tabs"><button class="tab active" data-i="Columns2">动态标注</button><button class="tab" data-i="Waypoints">细胞轨迹</button><button class="tab" data-i="ChartNoAxesCombined">统计图表</button><button class="tab" data-i="ScanLine">逐帧核对</button><div class="grow"></div><button class="ic" id="star" title="收藏分析" data-i="Star"></button></div>
+
+<div id="desk">
+<section id="screen">
+<div class="phead">
+<div id="modes"><button data-mode="live" class="active">动态标注</button><button data-mode="raw">原始影像</button><button data-mode="baked">算法视频</button><button data-mode="pair">双屏对照</button></div>
+<div class="grow"></div>
+<button id="minus" title="缩小" data-i="ZoomOut"></button><button id="zoom" title="重置缩放">100%</button><button id="plus" title="放大" data-i="ZoomIn"></button>
+</div>
+<div id="pair" class="single">
+<div class="picture" id="originalPane" hidden><canvas id="raw" width="1294" height="971"></canvas><button id="reference" title="切换左侧参考影像" data-i="ArrowLeftRight">原始影像</button></div>
+<div class="picture" id="field"><canvas id="tracked" width="1294" height="971" aria-label="点选细胞聚焦，滚轮放大后可拖动画面"></canvas>
+<div id="hover" hidden></div><div id="loading">正在载入影像…</div>
+<div id="empty" hidden></div></div>
+</div>
+<div class="bar"><span id="shown"></span><span class="grow"></span><button id="clear" hidden>取消聚焦 ×</button><span id="hint">点击细胞聚焦 · 滚轮缩放</span></div>
+<div id="controls">
+<div class="timeline"><span id="elapsed"></span><div id="rail"><input type="range" id="seek" min="1" max="50" aria-label="定位到帧"><div id="ticks"></div></div><span id="duration"></span></div>
+<div class="transport"><button id="play" title="同步播放"></button><button class="ic" id="prev" title="上一帧" data-i="StepBack"></button><button class="ic" id="next" title="下一帧" data-i="StepForward"></button><span id="counter"></span>
+<span class="grow"></span><button class="tool" id="mark" data-i="Bookmark" title="标记当前帧"><span>标记帧</span></button>
+<select id="rate" title="播放速度，默认 0.5 倍" aria-label="播放速度，默认 0.5 倍"><option value=".25">0.25×</option><option value=".5" selected>0.5× 默认</option><option value="1">1×</option><option value="2">2×</option></select>
+<button class="ic hid" id="loop" title="循环播放" data-i="Repeat2"></button><button class="ic" id="full" title="全屏" data-i="Maximize"></button></div>
+</div></section>
+<div id="side">
+<section class="panel">
+<div class="between"><h3 class="row" data-i="Layers">标注图层</h3><button class="link" id="reset">重置</button></div>
+<div id="scope">
+<button data-s="all" class="active"><i class="bullet"></i>全部轨迹<b id="total"></b></button>
+<button data-s="kept"><i class="bullet ok"></i>纳入分析<b id="kept"></b></button>
+<button data-s="short"><i class="bullet short"></i>短轨迹（已排除）<b id="short"></b></button>
+</div>
+<div id="tools">
+<div class="seg"><button data-style="box" class="active" data-i="Scan">检测框</button><button data-style="dot" data-i="Crosshair">中心点</button></div>
+<label>轨迹编号<input type="checkbox" id="ids"></label>
+<label>运动轨迹<input type="checkbox" id="trails" checked></label>
+<label class="slider">轨迹长度<input id="length" type="range" min="2" max="50" value="12"><output id="len">12 帧</output></label>
+</div>
+<div class="notice" id="modeNotice" hidden></div>
+</section>
+<section id="stats" class="panel">
+<div class="between"><h3 class="row" data-i="Activity">帧统计</h3><small>仅纳入分析</small></div>
+<div id="values"></div>
+</section>
+<section id="quality" class="panel">
+<div class="between"><h3>整项任务</h3><button class="link" id="report">筛选详情 ↗</button></div>
+<div id="summary"></div>
+<button class="link" id="peak" data-i="ScanSearch">跳到最密集帧</button>
+</section>
+</div></div>
+<div id="extra"></div>
+</div></main>
+<dialog id="dialog"><div class="between"><h2 id="caption"></h2><button class="ic" id="close" title="关闭" data-i="X"></button></div><div id="dialogBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict'
+const data=/*localData*/null
+/*app*/
+</script></body></html>
