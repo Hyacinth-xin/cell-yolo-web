@@ -66,7 +66,7 @@ class FreePlotRunView(APIView):
 
     def post(self, request):
         try:
-            data = json.loads(request.body or '{}')
+            data = request.data
             username = str(data.get('username') or '').strip()
             task_id = str(data.get('task_id') or '').strip()
             code = str(data.get('code') or '')
@@ -79,7 +79,7 @@ class FreePlotRunView(APIView):
             task_obj = (
                 Task.objects
                 .select_related('video', 'user')
-                .filter(task_id=task_id, is_deleted=False, user__username=username, user__is_deleted=False)
+                .filter(task_id=task_id, status='completed', user__username=username, user__is_deleted=False)
                 .first()
             )
             if not task_obj:
@@ -136,7 +136,7 @@ class FreePlotWarmupView(APIView):
 
     def post(self, request):
         try:
-            data = json.loads(request.body or '{}')
+            data = request.data
             username = str(data.get('username') or '').strip()
             if not username:
                 return JsonResponse({'success': False, 'error': '缺少用户名'}, status=400)

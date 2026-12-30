@@ -1,11 +1,15 @@
 from django.urls import path
 from . import views
 from . import ai
+from .views.auth import LogoutView
+from .views.storage import StorageView
 
 urlpatterns = [
+    path('storage/', StorageView.as_view(), name='storage'),
     path('test/', views.test_api, name='test_api'),
 
     # 登录相关接口
+    path('logout/', LogoutView.as_view(), name='logout'),
     path('login/', views.LoginView.as_view(), name='login'),
     path('register/', views.RegisterView.as_view(), name='register'),
     path('update-user/', views.UpdateUserView.as_view(), name='update_user'),

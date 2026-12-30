@@ -11,15 +11,10 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 import os
+import secrets
 import sys
 from pathlib import Path
-from dotenv import load_dotenv
-
-# 配置 pymysql 作为 MySQL 驱动
-import pymysql
-pymysql.install_as_MySQLdb()
-
-load_dotenv()
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,17 +26,55 @@ if LIBS_DIR.exists():
     sys.path.insert(0, str(LIBS_DIR))
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
+def _local_secret(directory):
+    # 重启后仍能验证本地会话。密钥只保存在数据目录，不随程序分发。
+    path = directory / '.django-secret'
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        value = path.read_text(encoding='ascii').strip()
+        if len(value) < 50:
+            raise ImproperlyConfigured(f'本地密钥文件不完整，请检查 {path}')
+        return value
+    with os.fdopen(fd, 'w', encoding='ascii') as stream:
+        value = secrets.token_urlsafe(48)
+        stream.write(value)
+    return value
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-changeme-in-production')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# 先选择运行模式。单机安装不读取源码目录中的开发配置或数据库凭据。
+LOCAL_MODE = 'CELLTRACK_DATA_DIR' in os.environ
+if LOCAL_MODE:
+    DATA_DIR = Path(os.environ['CELLTRACK_DATA_DIR'])
+    if not DATA_DIR.is_absolute():
+        raise ImproperlyConfigured('CELLTRACK_DATA_DIR 必须为绝对路径')
+    DATA_DIR = DATA_DIR.resolve()
+    DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    FRONTEND_DIR = Path(os.getenv('CELLTRACK_FRONTEND_DIR', WEB_ROOT / 'frontend' / 'dist')).resolve()
+    os.environ['MPLCONFIGDIR'] = str(DATA_DIR / 'matplotlib')
+    os.environ['YOLO_CONFIG_DIR'] = str(DATA_DIR / 'ultralytics')
+    SECRET_KEY = _local_secret(DATA_DIR)
+    ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+    SESSION_COOKIE_NAME = 'celltrack_session'
+    DEBUG = False
+else:
+    import pymysql
+    from dotenv import load_dotenv
 
-ALLOWED_HOSTS = []
+    pymysql.install_as_MySQLdb()
+    load_dotenv(BASE_DIR / '.env')
+    # 只为新账号补全留空的路径，现有账号继续使用数据库中登记的目录。
+    _storage_root = os.getenv('CELLTRACK_USER_STORAGE_ROOT', '').strip()
+    USER_STORAGE_ROOT = Path(_storage_root) if _storage_root else BASE_DIR / '.user-storage'
+    if not USER_STORAGE_ROOT.is_absolute():
+        raise ImproperlyConfigured('CELLTRACK_USER_STORAGE_ROOT 必须为绝对路径')
+    SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-changeme-in-production')
+    ALLOWED_HOSTS = []
+    DEBUG = True
 
+
+# 项目、个人分析和会话校验始终可用。
+LAB_ENABLED = os.getenv('CELLTRACK_LAB_ENABLED', '').strip().lower() in ('1', 'true', 'yes', 'on')
 
 # Application definition
 
@@ -67,6 +100,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if LOCAL_MODE:
+    MIDDLEWARE.insert(0, 'backend.local_web.same_origin')
 
 ROOT_URLCONF = 'backend.urls'
 
@@ -92,16 +127,21 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
+if LOCAL_MODE:
+    DATABASES = {'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': DATA_DIR / 'db.sqlite3',
+        'OPTIONS': {'timeout': 30},
+    }}
+else:
+    DATABASES = {'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': os.getenv('DB_NAME', 'cell_tracking'),
         'USER': os.getenv('DB_USER', 'root'),
         'PASSWORD': os.getenv('DB_PASSWORD', ''),
         'HOST': os.getenv('DB_HOST', 'localhost'),
         'PORT': os.getenv('DB_PORT', '3306'),
-    }
-}
+    }}
 
 
 # Password validation
@@ -142,7 +182,7 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = (DATA_DIR if LOCAL_MODE else BASE_DIR) / 'media'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -151,7 +191,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # CORS 配置
-CORS_ALLOWED_ORIGINS = [
+CORS_ALLOWED_ORIGINS = [] if LOCAL_MODE else [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
@@ -162,7 +202,7 @@ CORS_ALLOW_CREDENTIALS = True
 # REST Framework 配置
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',
+        'api.access.AccountAccess',
     ],
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
